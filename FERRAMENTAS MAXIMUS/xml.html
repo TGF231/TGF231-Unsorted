@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+	<title>FERRAMENTAS XML | MAXIMUS AUTOMAÇÃO</title>
+	<link rel="stylesheet" href="xml.css">
+	<link rel="icon" type="image/x-icon" href="favicon.png">
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+
+<style>
+	@import url('https://fonts.googleapis.com/css2?family=Karla:wght@300;400;500;600&display=swap');
+</style>
+
+<body>
+	<div class="duvidas-container">
+			<a href="https://linktr.ee/maximus_automacao" target="_blank">ENTRE EM CONTATO</a>
+	</div>
+	<div class="container" onclick="history.back()">
+		<a class="retorno">
+			<img src="back.png" alt="Seta para trás">
+		</a>
+		<div class="retorno2 texto">
+			<span>PÁGINA<br>ANTERIOR</span>
+		</div>
+	</div>
+	<div class="logo-container">
+			<a href="https://linktr.ee/maximus_automacao" target="_blank">
+				<img src="logo.png" alt="Logo da empresa">
+			</a>
+	</div>
+	<div class="conteudo-container">
+		<h1>FERRAMENTAS XML</h1>
+		<div class="form">
+			<label for="xmlFileInput" class="file-label">
+				<span id="file-span">ARRASTE SEUS ARQUIVOS AQUI<br>OU<BR>CLIQUE PARA SELECIONAR</span>
+				<input type="file" id="xmlFileInput" multiple accept=".xml">
+			</label>
+			<div class="file-drop-zone">
+				SOLTE OS ARQUIVOS AQUI
+			</div>
+		</div>
+		<ul id="selectors">
+			<li id="orange" onclick="calculateall()">EXIBIR VALORES DOS XML</li>
+			<button id="verificarButton">VERIFICAR VALORES FALTANTES</button>
+		</ul>
+		<div id="loader" class="loader"></div>
+		<div class="result">
+			<table id="bordern">
+				<tr>
+					<th>BASE DE CÁLCULO ICMS</th>
+					<th id="bordery">VALOR DE ICMS</th>
+					<th id="bordery">BASE DE CÁLCULO ICMS ST</th>
+					<th>VALOR DE ICMS ST</th>
+				</tr>
+				<tr>
+					<td id="result1" class="bordery2">R$ 0.00</td>
+					<td id="result2">R$ 0.00</td>
+					<td id="result3">R$ 0.00</td>
+					<td id="result4" class="bordery3">R$ 0.00</td>
+				</tr>
+				<tr>
+					<th>BASE DE CÁLCULO PIS</th>
+					<th id="bordery">BASE DE CÁLCULO COFINS</th>
+					<th id="bordery">VALOR DE PIS</th>
+					<th>VALOR DE COFINS</th>
+				</tr>
+				<tr>
+					<td id="result5" class="bordery2">R$ 0.00</td>
+					<td id="result7">R$ 0.00</td>
+					<td id="result6">R$ 0.00</td>
+					<td id="result8" class="bordery3">R$ 0.00</td>
+				</tr>
+				<tr>
+					<th>VALOR DOS PRODUTOS</th>
+					<th id="bordery">VALOR DE DESCONTO</th>
+					<th id="bordery">VALOR TOTAL DA NOTA</th>
+					<th>VALOR TOTAL DOS TRIBUTOS</th>
+				</tr>
+				<tr>
+					<td id="result9" class="bordery4">R$ 0.00</td>
+					<td id="result10" class="bordery5">R$ 0.00</td>
+					<td id="result11" class="bordery5">R$ 0.00</td>
+					<td id="result12" class="bordery6">R$ 0.00</td>
+				</tr>
+			</table>
+			<table id="bordern">
+				<tr>
+					<th>QUANTIDADE DE VOLUMES</th>
+				</tr>
+				<tr>
+					<td id="result13" class="bordery6">0</td>
+				</tr>
+			</table>
+		</div>
+		<div class="resultvalues">
+			<ul id="resultList"></ul>
+		</div>
+		<p class="direitos-reservados">TODOS OS DIREITOS RESERVADOS &copy; 2023</p>
+	</div>
+	</div>
+	<div class="assinatura">
+		<a href="https://picpay.me/wizlord" target="_blank">
+			DESENVOLVIDO POR THIAGO GOMES. DOE AQUI!
+		</a>
+	</div>
+	<script src="xml.js"></script>
+</body>
+
+</html>

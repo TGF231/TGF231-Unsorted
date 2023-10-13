@@ -1,0 +1,118 @@
+* {
+    background-color: #ffffff;
+    color: #000;
+    font-family: 'Karla', sans-serif !important;
+    user-select: none !important;
+    align-items: center !important;
+    text-align: center !important;
+    text-decoration: none !important;
+    transition: all 0.15s ease-in-out;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+}
+
+img.logotop {
+    width: 20svw;
+    height: 20svh;
+    display: block;
+    object-fit: contain;
+    object-position: initial;
+    filter: none;
+    margin: 5% auto 0% auto;
+    user-select: none;
+}
+
+.conteudo-container {
+    align-items: center;
+    max-width: 80svw;
+    margin: 1svh auto 1svh auto;
+    padding: 0;
+}
+
+h1 {
+    font-weight: 700;
+    font-size: 2svw;
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    max-width: 80svw;
+    white-space: nowrap;
+    overflow: hidden;
+    margin: 0 auto;
+    padding: 0;
+}
+
+h3 {
+    font-size: 1.3svw;
+    font-weight: 400;
+    padding: 0;
+    margin: 0 auto;
+}
+
+ul {
+    list-style: none;
+    padding: 0;
+}
+
+li {
+    margin: 4svh auto;
+    padding: 1.4svh;
+    background-color: #ff7b05;
+    border: #ff7b05 1px 1px 1px;
+    border-radius: 0px;
+    border-color: #ff7b05;
+    cursor: pointer;
+    font-weight: 500;
+    font-size: 1.6svw;
+    line-height: 1.5;
+    position: block;
+    hyphens: none;
+    max-width: 45svw;
+}
+
+li:hover {
+    margin: 4svh auto 0 auto;
+    padding: 1.4svh;
+    background-color: #ffffff;
+    color: #ff7b05;
+    box-shadow: inset 0px 0px 0px 1px #ff7b05;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    transition: 0.3s;
+    font-weight: 500;
+    font-size: 1.6svw;
+    line-height: 1.5;
+    position: block;
+    hyphens: none;
+    max-width: 45svw;
+}
+
+.direitos-reservados {
+    font-size: 1svw;
+    text-align: center;
+    margin-top: 4svh;
+    color: #666;
+}
+
+.logo-container {
+    width: 10.5vw;
+    position: fixed;
+    bottom: 1svh;
+    left: 1svw;
+    z-index: 1;
+	user-select: none;
+    transition: transform 0.15s ease-in;
+}
+
+.logo-container a img {
+    width: 10.5vw;
+    bottom: 1svh;
+    left: 1svw;
+}
+
+.logo-container:hover {
+    transform: scale(1.1);
+}
