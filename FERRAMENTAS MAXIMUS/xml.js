@@ -89,6 +89,13 @@ function showResults(displayValue = 'inline') {
 	}
 }
 
+function showresultvalues(displayValue = 'inline') {
+	const resultElements = document.querySelectorAll('.resultvalues');
+	for (const element of resultElements) {
+		element.style.display = displayValue;
+	}
+}
+
 function hideWithLoader(elementId) {
     const loader = document.getElementById('loader');
     const element = document.getElementById(elementId);
@@ -118,8 +125,9 @@ function showAfterLoader(elementId) {
 
 function calculateall() {
     showLoader(); // Mostra a barra de carregamento
-	showResults('none');
-	hideWithLoader('selectors');
+    showResults('none'); // Ocultar a classe "result"
+    showresultvalues('none'); // Ocultar a classe "resultvalues"
+    hideWithLoader('selectors');
     const promises = [];
 
     promises.push(calculateTotalicms('result1', 'vBC'));
@@ -136,17 +144,20 @@ function calculateall() {
     promises.push(calculateTotaltrib('result12'));
     promises.push(calculateTotalvol('result13'));
 
-    Promise.all(promises)
-        .then(() => {
-            // Após o término do cálculo, oculte a barra de carregamento e mostre os resultados
-            hideLoader();
-            showResults('inline');
-        })
-        .catch((error) => {
-            console.error(error);
-            hideLoader();
-        });
-	showAfterLoader('selectors');
+    // Defina o tempo mínimo de exibição do loader (1 segundo)
+    setTimeout(() => {
+        Promise.all(promises)
+            .then(() => {
+                // Após o término do cálculo, oculte a barra de carregamento e mostre os resultados
+                hideLoader();
+                showResults('inline');
+            })
+            .catch((error) => {
+                console.error(error);
+                hideLoader();
+            });
+        showAfterLoader('selectors');
+    }, 1000); // Tempo mínimo de 1 segundo
 }
 
 //CALCULANDO VALOR ICMS (retorna uma Promise)
@@ -352,59 +363,71 @@ function showResultValues() {
 }
 
 document.getElementById('verificarButton').addEventListener('click', function () {
-	console.log('Botão clicado!');
-	const xmlFileInput = document.getElementById('xmlFileInput');
-	const fileList = xmlFileInput.files;
-	const resultList = document.getElementById('resultList');
-	resultList.innerHTML = ''; // Limpar resultados anteriores
+    const loader = document.getElementById('loader');
+    showResults('none'); // Ocultar a classe "result"
 
-	if (fileList.length === 0) {
-		resultList.textContent = 'Nenhum arquivo selecionado.';
-		return;
-	}
-
-	// Ocultar a classe ".result" e exibir a classe ".resultvalues"
-    const resultDiv = document.querySelector('.result');
+    // Ocultar a classe ".resultvalues" e o ID "selectors"
     const resultValuesDiv = document.querySelector('.resultvalues');
-    resultDiv.style.display = 'none';
-    resultValuesDiv.style.display = 'block';
+    const selectorsDiv = document.getElementById('selectors');
+    resultValuesDiv.style.display = 'none';
+    selectorsDiv.style.display = 'none';
 
-	const loader = document.getElementById('loader');
     loader.style.display = 'block'; // Exibir o loader
 
-	for (const file of fileList) {
-		const reader = new FileReader();
+    const xmlFileInput = document.getElementById('xmlFileInput');
+    const fileList = xmlFileInput.files;
+    const resultList = document.getElementById('resultList');
+    resultList.innerHTML = ''; // Limpar resultados anteriores
 
-		reader.onload = function (event) {
-			const xmlString = event.target.result;
-			const parser = new DOMParser();
-			const xmlDoc = parser.parseFromString(xmlString, 'text/xml');
+    if (fileList.length === 0) {
+        resultList.textContent = 'Nenhum arquivo selecionado.';
+        setTimeout(() => {
+            loader.style.display = 'none'; // Ocultar o loader após o atraso
+            // Exibir a classe ".resultvalues" e o ID "selectors" novamente
+            resultValuesDiv.style.display = 'block';
+            selectorsDiv.style.display = 'block';
+        }, 1000); // Tempo mínimo de 1 segundo
+        return;
+    }
 
-			const produtos = xmlDoc.querySelectorAll('det');
+    for (const file of fileList) {
+        const reader = new FileReader();
 
-			produtos.forEach((produto) => {
-				const pPIS = produto.querySelector('PISAliq pPIS');
-				const pCOFINS = produto.querySelector('COFINSAliq pCOFINS');
-				const cProd = produto.querySelector('cProd').textContent;
-				const xProd = produto.querySelector('xProd').textContent;
+        reader.onload = function (event) {
+            const xmlString = event.target.result;
+            const parser = new DOMParser();
+            const xmlDoc = parser.parseFromString(xmlString, 'text/xml');
 
-				if (
-					(pPIS && pPIS.textContent === '0.0000') ||
-					(pCOFINS && pCOFINS.textContent === '0.0000')
-				) {
-					// Criar um elemento de lista e adicioná-lo à lista existente
-					const listItem = document.createElement('li');
-					listItem.textContent = `CÓDIGO OU REFERÊCIA: ${cProd}, NOME DO PRODUTO: ${xProd}, ALIQUOTA PIS OU COFINS ZERADA`;
-					resultList.appendChild(listItem);
-					// Exibir informações no console
-					console.log(`PRODUTO ENCONTRADO: cProd: ${cProd}, xProd: ${xProd}`);
-				}
+            const produtos = xmlDoc.querySelectorAll('det');
 
-				// Ocultar o loader após o processamento
-                loader.style.display = 'none';
-			});
-		};
+            produtos.forEach((produto) => {
+                const pPIS = produto.querySelector('PISAliq pPIS');
+                const pCOFINS = produto.querySelector('COFINSAliq pCOFINS');
+                const cProd = produto.querySelector('cProd').textContent;
+                const xProd = produto.querySelector('xProd').textContent;
 
-		reader.readAsText(file);
-	}
+                if (
+                    (pPIS && pPIS.textContent === '0.0000') ||
+                    (pCOFINS && pCOFINS.textContent === '0.0000')
+                ) {
+                    // Criar um elemento de lista e adicioná-lo à lista existente
+                    const listItem = document.createElement('li');
+                    listItem.textContent = `CÓDIGO OU REFERÊCIA: ${cProd}, NOME DO PRODUTO: ${xProd}, ALIQUOTA PIS OU COFINS ZERADA`;
+                    resultList.appendChild(listItem);
+                    // Exibir informações no console
+                    console.log(`PRODUTO ENCONTRADO: cProd: ${cProd}, xProd: ${xProd}`);
+                }
+
+                // Ocultar o loader após o processamento
+                setTimeout(() => {
+                    loader.style.display = 'none';
+                    // Exibir a classe ".resultvalues" e o ID "selectors" novamente
+                    resultValuesDiv.style.display = 'block';
+                    selectorsDiv.style.display = 'block';
+                }, 1000); // Tempo mínimo de 1 segundo
+            });
+        };
+
+        reader.readAsText(file);
+    }
 });
