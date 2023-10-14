@@ -1,6 +1,5 @@
 //Data de modificação 14/10/2023
 
-
 const fileLabel = document.querySelector('.file-label');
 const xmlFileInput = document.getElementById('xmlFileInput');
 const fileDropZone = document.querySelector('.file-drop-zone');
