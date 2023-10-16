@@ -2,6 +2,7 @@
 	box-sizing: border-box;
 	font-family: 'Karla', sans-serif !important;
 	color: #000;
+	-webkit-user-select: none;
 	user-select: none;
 	align-items: center !important;
 	text-align: center !important;
@@ -186,6 +187,7 @@ button:hover {
 	font-size: 1.6vw;
 	line-height: 1.5;
 	position: relative;
+	-webkit-hyphens: none;
 	hyphens: none;
 	max-width: 45svw;
 	width: 45svw;
@@ -214,7 +216,6 @@ button:hover {
 	display: none;
 	align-items: center;
 	margin: 2svh auto 0 auto;
-	user-select: text;
 }
 
 table,
@@ -271,6 +272,7 @@ th {
 	font-size: 1.4vw;
 	line-height: 1.5;
 	position: relative;
+	-webkit-hyphens: none;
 	hyphens: none;
 	border: none !important;
 	padding: 1svw;
@@ -287,8 +289,10 @@ td {
 	font-size: 1.4vw;
 	line-height: 1.5;
 	position: relative;
+	-webkit-hyphens: none;
 	hyphens: none;
-	user-select: text;
+	-webkit-user-select: all;
+	user-select: all;
 }
 
 .retorno {
@@ -324,6 +328,7 @@ td {
 	background: white;
 	display: block;
 	padding: 0;
+	width: -moz-fit-content;
 	width: fit-content;
 	transition: animation .15s ease-in-out;
 }
