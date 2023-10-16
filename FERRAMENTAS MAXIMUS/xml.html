@@ -35,7 +35,7 @@
 		<div class="form">
 			<label for="xmlFileInput" class="file-label">
 				<span id="file-span">ARRASTE SEUS ARQUIVOS AQUI<br>OU<BR>CLIQUE PARA SELECIONAR</span>
-				<input type="file" id="xmlFileInput" multiple accept=".xml">
+				<input type="file" id="xmlFileInput" multiple accept=".xml" required>
 			</label>
 			<div class="file-drop-zone">
 				SOLTE OS ARQUIVOS AQUI
@@ -45,7 +45,8 @@
 			<ul>
 				<li id="orange" onclick="calculateall()">EXIBIR VALORES DOS XML</li>
 			</ul>
-			<button id="verificarButton">VERIFICAR VALORES FALTANTES</button>
+			<button id="verificarButton">VERIFICAR VALORES INCORRETOS</button>
+			<button id="ncmcest" type="submit">VERIFICAR NCM E CEST</button>
 		</div>
 		<div id="loader" class="loader"></div>
 		<div class="result">
