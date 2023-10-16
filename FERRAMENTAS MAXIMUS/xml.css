@@ -218,6 +218,21 @@ button:hover {
 	margin: 2svh auto 0 auto;
 }
 
+.resultvalues table {
+	border-collapse: collapse;
+    border-style: hidden;
+}
+
+.resultvalues table th {
+	border-collapse: collapse;
+    border-style: hidden;
+	border: 1px solid !important;
+}
+
+.resultvalues table td {
+	padding: 0 10px 0 10px;
+}
+
 table,
 th,
 td {

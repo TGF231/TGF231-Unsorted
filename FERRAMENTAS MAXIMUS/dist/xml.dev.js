@@ -596,7 +596,7 @@ document.getElementById('verificarButton').addEventListener('click', function ()
 
   var xmlFileInput = document.getElementById('xmlFileInput');
   var fileList = xmlFileInput.files;
-  var resultList = document.getElementById('resultList');
+  var resultList = document.querySelector('.resultvalues');
   resultList.innerHTML = ''; // Limpar resultados anteriores
 
   if (fileList.length === 0) {
@@ -610,8 +610,28 @@ document.getElementById('verificarButton').addEventListener('click', function ()
     }, 1000); // Tempo mínimo de 1 segundo
 
     return;
-  }
+  } // Criar um título
 
+
+  var h2Element = document.createElement('h2');
+  h2Element.textContent = 'Tabela de Resultados'; // Criar uma tabela
+
+  var table = document.createElement('table');
+  var thead = document.createElement('thead');
+  var tbody = document.createElement('tbody');
+  var headRow = thead.insertRow();
+  var codigoHeader = document.createElement('th');
+  codigoHeader.textContent = 'CÓDIGO OU REFERÊCIA';
+  var nomeHeader = document.createElement('th');
+  nomeHeader.textContent = 'NOME DO PRODUTO';
+  var tagZeradaHeader = document.createElement('th'); // Nova coluna para a tag zerada
+
+  tagZeradaHeader.textContent = 'ALIQUOTA ZERADA';
+  headRow.appendChild(codigoHeader);
+  headRow.appendChild(nomeHeader);
+  headRow.appendChild(tagZeradaHeader);
+  table.appendChild(thead);
+  table.appendChild(tbody);
   var _iteratorNormalCompletion12 = true;
   var _didIteratorError12 = false;
   var _iteratorError12 = undefined;
@@ -631,16 +651,25 @@ document.getElementById('verificarButton').addEventListener('click', function ()
           var pCOFINS = produto.querySelector('COFINSAliq pCOFINS');
           var cProd = produto.querySelector('cProd').textContent;
           var xProd = produto.querySelector('xProd').textContent;
+          var tagZerada = '';
 
-          if (pPIS && pPIS.textContent === '0.0000' || pCOFINS && pCOFINS.textContent === '0.0000') {
-            // Criar um elemento de lista e adicioná-lo à lista existente
-            var listItem = document.createElement('li');
-            listItem.textContent = "C\xD3DIGO OU REFER\xCACIA: ".concat(cProd, ", NOME DO PRODUTO: ").concat(xProd, ", ALIQUOTA PIS OU COFINS ZERADA");
-            resultList.appendChild(listItem); // Exibir informações no console
+          if (pPIS && pPIS.textContent === '0.0000' && pCOFINS && pCOFINS.textContent === '0.0000') {
+            tagZerada = 'AMBAS';
+          } else if (pPIS && pPIS.textContent === '0.0000') {
+            tagZerada = 'PIS';
+          } else if (pCOFINS && pCOFINS.textContent === '0.0000') {
+            tagZerada = 'COFINS';
+          } // Criar uma nova linha na tabela
 
-            console.log("PRODUTO ENCONTRADO: cProd: ".concat(cProd, ", xProd: ").concat(xProd));
-          } // Ocultar o loader após o processamento
 
+          var row = tbody.insertRow();
+          var codigoCell = row.insertCell(0);
+          var nomeCell = row.insertCell(1);
+          var tagZeradaCell = row.insertCell(2);
+          codigoCell.textContent = cProd;
+          nomeCell.textContent = xProd;
+          tagZeradaCell.textContent = tagZerada || 'Nenhuma'; // Mostra 'Nenhuma' se nada estiver zerado
+          // Ocultar o loader após o processamento
 
           setTimeout(function () {
             loader.style.display = 'none'; // Exibir a classe ".resultvalues" e o ID "selectors" novamente
@@ -652,7 +681,8 @@ document.getElementById('verificarButton').addEventListener('click', function ()
       };
 
       reader.readAsText(file);
-    }
+    } // Substituir os resultados anteriores pela tabela
+
   } catch (err) {
     _didIteratorError12 = true;
     _iteratorError12 = err;
@@ -667,4 +697,8 @@ document.getElementById('verificarButton').addEventListener('click', function ()
       }
     }
   }
+
+  resultList.innerHTML = '';
+  resultList.appendChild(h2Element);
+  resultList.appendChild(table);
 });
