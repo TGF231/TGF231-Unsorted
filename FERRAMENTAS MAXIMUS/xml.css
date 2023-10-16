@@ -23,7 +23,7 @@ body {
 }
 
 .duvidas-container a {
-	font-size: 12pt;
+	font-size: pt;
 	display: inline-block;
 	color: #ff7b05;
 	text-decoration: none;
@@ -37,8 +37,8 @@ body {
 
 .logo-container {
 	position: fixed;
-	bottom: 20px;
-	left: 20px;
+	bottom: 0.5svh;
+	left: 0.5svw;
 	z-index: 1;
 	transition: transform .15s ease-in-out;
 }

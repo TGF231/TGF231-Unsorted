@@ -2,43 +2,22 @@
 
 const fileLabel = document.querySelector('.file-label');
 const xmlFileInput = document.getElementById('xmlFileInput');
-const fileDropZone = document.querySelector('.file-drop-zone');
 
-// Defina o min-height inicial para 40vh
-fileLabel.style.minHeight = '40vh';
+// Defina o height inicial para 300px
+fileLabel.style.Height = '300px';
 
-// Função para atualizar o min-height
-function updateMinHeight(minHeightValue) {
-	fileLabel.style.minHeight = minHeightValue;
+// Função para atualizar o height
+function updateHeight(HeightValue) {
+	fileLabel.style.Height = HeightValue;
 }
 
-// Restaure o min-height padrão (40vh) quando o mouse deixa a área de arrastar e soltar
-fileLabel.addEventListener('dragleave', function (e) {
-	e.preventDefault();
-	e.stopPropagation();
-	this.classList.remove('dragover');
-	updateMinHeight('40vh'); // Restaure o min-height padrão
-});
+function delay(callback, delayTime) {
+	setTimeout(callback, delayTime);
+}
 
-// Adicione ouvintes de eventos para permitir arrastar e soltar na área do rótulo
-fileLabel.addEventListener('dragover', function (e) {
-	e.preventDefault();
-	e.stopPropagation();
-	this.classList.add('dragover');
-});
-
-fileLabel.addEventListener('drop', function (e) {
-	e.preventDefault();
-	e.stopPropagation();
-	this.classList.remove('dragover');
-
-	const droppedFiles = e.dataTransfer.files;
-
-	// Atualize o min-height para '8.5vh' após o processamento dos arquivos
-	updateMinHeight('8.5vh');
-
-	// Atualize a função 'change' para ser chamada aqui também com os arquivos soltos
-	handleChange(droppedFiles);
+// Adicione um ouvinte de eventos para capturar a seleção de arquivo no elemento de entrada de arquivo
+xmlFileInput.addEventListener('change', function () {
+	handleChange(xmlFileInput.files);
 });
 
 // Função para tratar a seleção de arquivo
@@ -56,19 +35,57 @@ function handleChange(files) {
 		// Atualize o HTML do rótulo com o texto apropriado
 		fileLabel.querySelector('span').innerHTML = fileListText;
 
-		// Atualize o min-height para '8.5vh' após a seleção de arquivo
-		updateMinHeight('8.5vh');
+		// Atualize o min-height para '30px' após a seleção de arquivo
+		updateHeight('30px');
 	} else {
-		fileLabel.querySelector('span').textContent = 'ARRASTE SEUS ARQUIVOS AQUI'<br>'OU'<br>'CLIQUE PARA SELECIONAR';
+		fileLabel.querySelector('span').textContent = 'ARRASTE SEUS ARQUIVOS AQUI' < br > 'OU' < br > 'CLIQUE PARA SELECIONAR';
 
-		// Restaure o min-height padrão (40vh) após a remoção do arquivo
-		updateMinHeight('40vh');
+		// Restaure o height padrão (300px) após a remoção do arquivo
+		updateHeight('300px');
 	}
 }
 
-// Adicione um ouvinte de eventos para capturar a seleção de arquivo no elemento de entrada de arquivo
-xmlFileInput.addEventListener('change', function () {
-	handleChange(xmlFileInput.files);
+// Adicione um ouvinte de eventos para detectar quando o mouse entra na área de arrastar e soltar
+fileLabel.addEventListener('dragenter', function (e) {
+	e.preventDefault();
+	e.stopPropagation();
+	fileLabel.classList.add('dragover');
+	fileLabel.classList.remove('normal');
+	const span = fileLabel.querySelector('span');
+	span.innerHTML = 'SOLTE O(S) ARQUIVO(S) AQUI';
+});
+
+// Adicione ouvintes de eventos para permitir arrastar e soltar na área do rótulo
+fileLabel.addEventListener('dragover', function (e) {
+	e.preventDefault();
+	e.stopPropagation();
+});
+
+fileLabel.addEventListener('dragleave', function (e) {
+	e.preventDefault();
+	e.stopPropagation();
+	fileLabel.classList.add('normal');
+	fileLabel.classList.remove('dragover');
+	delay(() => {
+		if (!this.classList.contains('dragover')) {
+			const span = fileLabel.querySelector('span');
+			span.innerHTML = 'ARRASTE SEUS ARQUIVOS AQUI<br>OU<br>CLIQUE PARA SELECIONAR';
+		}
+	});
+});
+
+fileLabel.addEventListener('drop', function (e) {
+	e.preventDefault();
+	e.stopPropagation();
+	this.classList.remove('dragover');
+
+	const droppedFiles = e.dataTransfer.files;
+
+	// Atualize o height para '30px' após o processamento dos arquivos
+	updateHeight('30px');
+
+	// Atualize a função 'change' para ser chamada aqui também com os arquivos soltos
+	handleChange(droppedFiles);
 });
 
 function showLoader() {
