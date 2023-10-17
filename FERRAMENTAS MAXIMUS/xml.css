@@ -37,8 +37,8 @@ body {
 
 .logo-container {
 	position: fixed;
-	bottom: 20px;
-	left: 20px;
+	bottom: 1svh;
+	left: 1svw;
 	z-index: 1;
 	transition: transform .15s ease-in-out;
 }
@@ -48,13 +48,13 @@ body {
 }
 
 .logo-container img {
-	width: 200px;
+	width: 10svw;
 }
 
 .conteudo-container {
 	align-items: center;
-	max-width: 800px;
-	margin: 10px auto 10px auto;
+	max-width: 45svw;
+	margin: 1svh auto 1svh auto;
 	padding: 0;
 }
 
@@ -63,17 +63,17 @@ h1 {
 	font-size: 24pt;
 	line-height: 1.5;
 	text-overflow: ellipsis;
-	max-width: 800px;
+	max-width: 45svw;
 	white-space: nowrap;
 	overflow: hidden;
-	margin: 20px auto 20px auto;
+	margin: 1svh auto 1svh auto;
 	padding: 0;
 }
 
 .form {
 	margin: 0 auto 0 auto;
 	padding: 0 auto 0 auto;
-	width: 800px;
+	width: 45svw;
 	align-items: center;
 	text-align: center;
 }
@@ -88,10 +88,10 @@ input[type=file]::file-selector-button {
 
 /* Estilos para o rótulo (label) */
 .file-label {
-	min-height: 300px;
+	min-height: 40svh;
 	display: flex;
 	margin: 0 auto 0 auto;
-	padding: 10px 0 10px 0;
+	padding: 1svh auto 1svh auto;
 	text-align: center;
 	font-size: 1.5svw;
 	font-weight: 500;
