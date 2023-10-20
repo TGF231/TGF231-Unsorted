@@ -47,10 +47,10 @@ function handleChange(files) {
 		// Verifique o tamanho do nome do arquivo
 		if (files[0].name.length > 35) {
 			// Se o nome do arquivo for maior que 35 caracteres, reduza o font-size
-			updateFontSize('14pt');
+			updateFontSize('1svw');
 		} else {
 			// Caso contrário, mantenha o font-size padrão
-			updateFontSize('20pt');
+			updateFontSize('2svw');
 		}
 	} else {
 		span.innerHTML = 'ARRASTE SEUS ARQUIVOS AQUI<br>OU<br>CLIQUE PARA SELECIONAR';
@@ -58,7 +58,7 @@ function handleChange(files) {
 		// Restaure a altura padrão (40vh) após a remoção do arquivo
 		updateHeight('40vh');
 		// Restaure o font-size padrão
-		updateFontSize('20pt');
+		updateFontSize('2svw');
 	}
 }
 
