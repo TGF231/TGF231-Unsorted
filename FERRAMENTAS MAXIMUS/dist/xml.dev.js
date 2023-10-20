@@ -1,6 +1,5 @@
 "use strict";
 
-//Data de modificação 14/10/2023
 var xmlFileInput = document.getElementById('xmlFileInput');
 var label = document.querySelector('.file-label');
 var span = label.querySelector('span'); // Defina o height inicial para 40vh

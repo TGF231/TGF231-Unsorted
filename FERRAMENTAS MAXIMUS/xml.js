@@ -1,5 +1,3 @@
-//Data de modificação 14/10/2023
-
 const xmlFileInput = document.getElementById('xmlFileInput');
 const label = document.querySelector('.file-label');
 const span = label.querySelector('span');
