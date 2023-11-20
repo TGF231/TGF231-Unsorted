@@ -466,13 +466,13 @@ document.getElementById('verificarButton').addEventListener('click', function ()
 				let tagZerada = '';
 
 				if (
-					(pPIS && pPIS.textContent === '0.0000') &&
-					(pCOFINS && pCOFINS.textContent === '0.0000')
+					(pPIS && pPIS.textContent === '0.00') &&
+					(pCOFINS && pCOFINS.textContent === '0.00')
 				) {
 					tagZerada = 'ALÍQUOTAS PIS E COFINS ZERADAS';
-				} else if (pPIS && pPIS.textContent === '0.0000') {
+				} else if (pPIS && pPIS.textContent === '0.00') {
 					tagZerada = 'ALÍQUOTA PIS ZERADA';
-				} else if (pCOFINS && pCOFINS.textContent === '0.0000') {
+				} else if (pCOFINS && pCOFINS.textContent === '0.00') {
 					tagZerada = 'ALÍQUOTA COFINS ZERADA';
 				}
 
