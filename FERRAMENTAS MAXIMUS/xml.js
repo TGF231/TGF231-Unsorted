@@ -2,8 +2,8 @@ const xmlFileInput = document.getElementById('xmlFileInput');
 const label = document.querySelector('.file-label');
 const span = label.querySelector('span');
 
-// Defina o height inicial para 40vh
-label.style.height = '40vh';
+// Defina o height inicial para 300px
+label.style.height = '300px';
 
 // Função para atualizar o height
 function updateHeight(heightValue) {
@@ -39,8 +39,8 @@ function handleChange(files) {
 		// Atualize o HTML do rótulo com o texto apropriado
 		span.innerHTML = fileListText;
 
-		// Atualize a altura para '8vh' após a seleção de arquivo
-		updateHeight('8vh');
+		// Atualize a altura para '50px' após a seleção de arquivo
+		updateHeight('50px');
 
 		// Verifique o tamanho do nome do arquivo
 		if (files[0].name.length > 35) {

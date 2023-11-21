@@ -89,12 +89,12 @@ input[type=file]::file-selector-button {
 /* Estilos para a área de arrastar os arquivos */
 .file-label {
 	z-index: 1;
-	height: 40vh;
+	height: 300px;
 	display: flex;
-	margin: 0 auto 0 auto;
-	padding: 1svh auto 1svh auto;
+	margin: 0 auto;
+	padding: 0 auto;
 	text-align: center;
-	font-size: 2svw;
+	font-size: 22pt;
 	font-weight: bolder;
 	background-color: #ff7b05;
 	border: 1px solid #ff7b05;
