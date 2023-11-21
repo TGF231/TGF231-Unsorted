@@ -2,15 +2,15 @@ const xmlFileInput = document.getElementById('xmlFileInput');
 const label = document.querySelector('.file-label');
 const span = label.querySelector('span');
 
-// Defina o height inicial para 300px
+// Defina a altura inicial para 300px
 label.style.height = '300px';
 
-// Função para atualizar o height
+// Função para atualizar a altura
 function updateHeight(heightValue) {
 	label.style.height = heightValue;
 }
 
-// Função para atualizar o font-size
+// Função para atualizar o tamanho da fonte
 function updateFontSize(fontSize) {
 	span.style.fontSize = fontSize;
 }
@@ -44,19 +44,19 @@ function handleChange(files) {
 
 		// Verifique o tamanho do nome do arquivo
 		if (files[0].name.length > 35) {
-			// Se o nome do arquivo for maior que 35 caracteres, reduza o font-size
-			updateFontSize('1svw');
+			// Se o nome do arquivo for maior que 35 caracteres, reduza o tamanho da fonte
+			updateFontSize('14pt');
 		} else {
-			// Caso contrário, mantenha o font-size padrão
-			updateFontSize('2svw');
+			// Caso contrário, mantenha o tamanho de fonte padrão
+			updateFontSize('22pt');
 		}
 	} else {
 		span.innerHTML = 'ARRASTE SEUS ARQUIVOS AQUI<br>OU<br>CLIQUE PARA SELECIONAR';
 
-		// Restaure a altura padrão (40vh) após a remoção do arquivo
-		updateHeight('40vh');
-		// Restaure o font-size padrão
-		updateFontSize('2svw');
+		// Restaure a altura padrão (300px) após a remoção do arquivo
+		updateHeight('300px');
+		// Restaure o tamanho de fonte padrão
+		updateFontSize('22pt');
 	}
 }
 
@@ -92,8 +92,8 @@ label.addEventListener('drop', function (e) {
 
 	const droppedFiles = e.dataTransfer.files;
 
-	// Atualize o height para '8svh' após o processamento dos arquivos
-	updateHeight('8svh');
+	// Atualize a altura para '300px' após o processamento dos arquivos
+	updateHeight('300px');
 
 	// Atualize a função 'change' para ser chamada aqui também com os arquivos soltos
 	handleChange(droppedFiles);
