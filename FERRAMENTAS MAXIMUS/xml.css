@@ -204,12 +204,12 @@ button:hover {
 
 .resultvalues table {
 	border-collapse: collapse;
-    border-style: hidden;
+	border-style: hidden;
 }
 
 .resultvalues table th {
 	border-collapse: collapse;
-    border-style: hidden;
+	border-style: hidden;
 	border: 1px solid !important;
 }
 
@@ -411,7 +411,8 @@ td {
 	margin-left: -60px;
 	display: none;
 	z-index: 9999;
-    transition: opacity 0.5s; /* Adicione a transição de fade in */
+	transition: opacity 0.5s;
+	/* Adicione a transição de fade in */
 }
 
 @keyframes spin {
