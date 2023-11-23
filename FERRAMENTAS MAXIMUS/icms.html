@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CALCULADORA DE ICMS</title>
+</head>
+
+<body>
+    <h1>CALCULADORA DE IMPOSTOS</h1>
+    <form id="taxForm">
+        <label for="originState">ESTADO DE ORIGEM:</label>
+        <input type="text" id="originState" name="originState" required><br><br>
+
+        <label for="destinationState">ESTADO DO DESTINO:</label>
+        <input type="text" id="destinationState" name="destinationState" required><br><br>
+
+        <label for="transactionAmount">VALOR:</label>
+        <input type="number" id="transactionAmount" name="transactionAmount" min="0" step="0.01" required><br><br>
+
+        <input type="submit" value="Calculate Taxes">
+    </form>
+    <br>
+    <div id="result"></div>
+
+    <script>
+        // Replace with your actual calculation logic
+        function calculateTaxes(event) {
+            event.preventDefault();
+
+            let originState = document.getElementById('originState').value;
+            let destinationState = document.getElementById('destinationState').value;
+            let transactionAmount = document.getElementById('transactionAmount').value;
+
+            // Example calculations for demonstration purposes only
+            let icmsRate = 0.1;
+            let icmsstRate = 0.2;
+
+            let icmsAmount = transactionAmount * icmsRate;
+            let icmsstAmount = transactionAmount * icmsstRate;
+
+            let totalTaxAmount = icmsAmount + icmsstAmount;
+
+            document.getElementById('result').innerHTML = `
+                ICMS Amount: R$${icmsAmount.toFixed(2)}<br>
+                ICMS-ST Amount: R$${icmsstAmount.toFixed(2)}<br>
+                Total Tax Amount: R$${totalTaxAmount.toFixed(2)}
+            `;
+        }
+
+        document.getElementById('taxForm').addEventListener('submit', calculateTaxes);
+    </script>
+</body>
+
+</html>
