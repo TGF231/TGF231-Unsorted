@@ -135,7 +135,7 @@ button {
 	cursor: pointer;
 	text-decoration: none;
 	font-weight: 500;
-	font-size: 1.6svw;
+	font-size: 16pt;
 	line-height: 1.5;
 	position: relative;
 	width: 50svw;
@@ -152,7 +152,7 @@ button:hover {
 	cursor: pointer;
 	text-decoration: none;
 	font-weight: 500;
-	font-size: 1.6svw;
+	font-size: 16pt;
 	line-height: 1.5;
 	position: relative;
 	max-width: 50svw;
@@ -162,6 +162,7 @@ button:hover {
 }
 
 #orange {
+	height: 60px;
 	margin: 1svh auto 0 auto;
 	padding: 1.4svh;
 	background-color: #ff7b05;
@@ -170,7 +171,7 @@ button:hover {
 	cursor: pointer;
 	text-decoration: none;
 	font-weight: 500;
-	font-size: 1.6vw;
+	font-size: 16pt;
 	line-height: 1.5;
 	position: relative;
 	-webkit-hyphens: none;
@@ -179,6 +180,7 @@ button:hover {
 }
 
 #orange:hover {
+	height: 60px;
 	margin: 1svh auto 0 auto;
 	padding: 1.4svh;
 	background-color: #ffffff;
@@ -188,7 +190,7 @@ button:hover {
 	cursor: pointer;
 	text-decoration: none;
 	font-weight: 500;
-	font-size: 1.6svw;
+	font-size: 16pt;
 	line-height: 1.5;
 	position: relative;
 	width: 50svw;

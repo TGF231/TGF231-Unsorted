@@ -39,13 +39,14 @@ function handleChange(files) {
 		// Atualize o HTML do rótulo com o texto apropriado
 		span.innerHTML = fileListText;
 
-		// Atualize a altura para '50px' após a seleção de arquivo
-		updateHeight('50px');
+		// Atualize a altura para '60px' após a seleção de arquivo
+		updateHeight('60px');
 
 		// Verifique o tamanho do nome do arquivo
 		if (files[0].name.length > 35) {
 			// Se o nome do arquivo for maior que 35 caracteres, reduza o tamanho da fonte
-			updateFontSize('14pt');
+			updateFontSize('16pt');
+			updateHeight('90px');
 		} else {
 			// Caso contrário, mantenha o tamanho de fonte padrão
 			updateFontSize('22pt');
