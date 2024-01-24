@@ -78,6 +78,11 @@ h1 {
 	text-align: center;
 }
 
+input[type=number] {
+	border-radius: 0;
+	border-width: 1px;
+}
+
 input[type=file] {
 	display: none !important;
 }
@@ -155,10 +160,21 @@ button:hover {
 	font-size: 16pt;
 	line-height: 1.5;
 	position: relative;
-	max-width: 50svw;
 	width: 50svw;
 	box-shadow: none;
 	transition: 0.15s ease-in-out;
+}
+
+#aliqbtn {
+	padding: 0 auto 0 auto;
+	width: 10svw !important;
+	height: 5svh !important;
+}
+
+#aliqbtn:hover {
+	padding: 0 auto 0 auto;
+	width: 10svw !important;
+	height: 5svh !important;
 }
 
 #orange {
@@ -262,6 +278,12 @@ table {
 
 .bordery6 {
 	border-style: solid none none none !important;
+	border-width: 1px !important;
+}
+
+.bordery7 {
+
+	border-style: none solid solid none !important;
 	border-width: 1px !important;
 }
 

@@ -1,6 +1,7 @@
 const xmlFileInput = document.getElementById('xmlFileInput');
 const label = document.querySelector('.file-label');
 const span = label.querySelector('span');
+const aliqtrib = parseFloat(document.getElementById('aliqtribInput').value);
 
 // Defina a altura inicial para 300px
 label.style.height = '300px';
@@ -154,12 +155,12 @@ function showAfterLoader(elementId) {
 }
 
 function calculateall() {
+	const aliqtrib = parseFloat(document.getElementById('aliqtribInput').value);
 	showLoader(); // Mostra a barra de carregamento
 	showResults('none'); // Ocultar a classe "result"
 	showresultvalues('none'); // Ocultar a classe "resultvalues"
 	hideWithLoader('selectors');
-	const promises = [];
-
+	const promises = []
 	promises.push(calculateTotalicms('result1', 'vBC'));
 	promises.push(calculateTotalicms('result2', 'vICMS'));
 	promises.push(calculateTotalicms('result3', 'vBCST'));
@@ -171,9 +172,7 @@ function calculateall() {
 	promises.push(calculateTotalpc('result9', 'prod', 'vProd'));
 	promises.push(calculateTotalpc('result10', 'ICMSTot', 'vDesc'));
 	promises.push(calculateTotalpc('result11', 'ICMSTot', 'vNF'));
-	promises.push(calculateTotaltrib('result12'));
-	promises.push(calculateTotalvol('result13'));
-
+	promises.push(calculateTotalvol('result12'));
 	// Defina o tempo mínimo de exibição do loader (1 segundo)
 	setTimeout(() => {
 		Promise.all(promises)
@@ -287,6 +286,7 @@ function calculateTotalpc(resultDivId, parentTagName, tagName) {
 }
 
 //CALCULANDO VALOR TRIB (retorna uma Promise)
+//CALCULANDO VALOR TRIB (retorna uma Promise)
 function calculateTotaltrib(resultDivId) {
 	return new Promise((resolve, reject) => {
 		const xmlFileInput = document.getElementById('xmlFileInput');
@@ -297,7 +297,7 @@ function calculateTotaltrib(resultDivId) {
 			resultDiv.textContent = 'R$ 0.00';
 			resolve(); // Resolve a Promise imediatamente se não houver arquivos
 		} else {
-			const promises = [];
+			const promises = []
 
 			for (const file of xmlFileInput.files) {
 				promises.push(
@@ -313,7 +313,7 @@ function calculateTotaltrib(resultDivId) {
 								if (vbcElement.parentNode.nodeName === 'ICMSTot') {
 									const vbcValue = parseFloat(vbcElement.textContent);
 									if (!isNaN(vbcValue)) {
-										total += vbcValue * 0.324123;
+										total += vbcValue * aliqtrib; // Use the aliqtrib value here
 									}
 								}
 							}
