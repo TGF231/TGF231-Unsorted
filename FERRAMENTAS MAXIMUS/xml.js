@@ -286,7 +286,6 @@ function calculateTotalpc(resultDivId, parentTagName, tagName) {
 }
 
 //CALCULANDO VALOR TRIB (retorna uma Promise)
-//CALCULANDO VALOR TRIB (retorna uma Promise)
 function calculateTotaltrib(resultDivId) {
 	return new Promise((resolve, reject) => {
 		const xmlFileInput = document.getElementById('xmlFileInput');
