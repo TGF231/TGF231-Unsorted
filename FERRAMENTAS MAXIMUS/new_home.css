@@ -1,0 +1,29 @@
+/*.karla-standard {
+    font-weight: ;
+    font-style: ;
+}*/
+
+* {
+    background-color: #1a1a1a;
+    font-family: "Karla", sans-serif !important;
+    font-optical-sizing: auto !important;
+    font-weight: normal;
+    font-style: normal;
+}
+
+header {
+    display: flex;
+    color: white;
+    font-family: 'Karla';
+    background-color: orangered;
+}
+
+header h1 {
+    background-color: orangered;
+}
+
+.logoheader {
+    margin: 15px 20px 0 15px;
+    border-radius: 50%;
+    height: 50px;
+}
