@@ -4,26 +4,40 @@
 }*/
 
 * {
+    padding: 0;
     background-color: #1a1a1a;
     font-family: "Karla", sans-serif !important;
     font-optical-sizing: auto !important;
     font-weight: normal;
     font-style: normal;
 }
+body {
+    margin: 0;
+}
 
 header {
+    height: 7svh;
     display: flex;
-    color: white;
-    font-family: 'Karla';
-    background-color: orangered;
+    background-color: #fd7700;
 }
 
 header h1 {
-    background-color: orangered;
+    margin: 1.8svh 0 0 0.2svw;
+    color: white;
+    font-family: 'Karla';
+    font-size: 1.4svw;
+    font-weight: 300;
+    background-color: #fd7700;
 }
 
 .logoheader {
-    margin: 15px 20px 0 15px;
+    margin: 1.2svh 1svw 0 1.2svh;
     border-radius: 50%;
-    height: 50px;
+    height: 5svh;
+}
+
+.sidenav {
+    height: 100svh;
+    width: 20%;
+    background-color: #fd7700;
 }
