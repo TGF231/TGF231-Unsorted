@@ -212,7 +212,7 @@ function calculateTotalicms(resultDivId, tagName) {
 							const vElements = xmlDoc.getElementsByTagName(tagName);
 
 							for (const vElement of vElements) {
-								if (vElement.parentNode.nodeName === 'ICMS00' || vElement.parentNode.nodeName === 'ICMS10' || vElement.parentNode.nodeName === 'ICMS20' || vElement.parentNode.nodeName === 'ICMS30' || vElement.parentNode.nodeName === 'ICMS70' || vElement.parentNode.nodeName === 'ICMS90') {
+								if (vElement.parentNode.nodeName === 'ICMS00' || vElement.parentNode.nodeName === 'ICMS10' || vElement.parentNode.nodeName === 'ICMS20' || vElement.parentNode.nodeName === 'ICMS30' || vElement.parentNode.nodeName === 'ICMS70' || vElement.parentNode.nodeName === 'ICMS90' || vElement.parentNode.nodeName === 'ICMSN101' || vElement.parentNode.nodeName === 'ICMSN102') {
 									const vValue = parseFloat(vElement.textContent);
 									if (!isNaN(vValue)) {
 										total += vValue;

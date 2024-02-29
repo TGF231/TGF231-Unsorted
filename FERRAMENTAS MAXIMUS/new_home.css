@@ -10,6 +10,8 @@
     font-optical-sizing: auto !important;
     font-weight: normal;
     font-style: normal;
+    -webkit-user-select: none;
+    user-select: none;
 }
 body {
     margin: 0;
@@ -25,19 +27,57 @@ header h1 {
     margin: 1.8svh 0 0 0.2svw;
     color: white;
     font-family: 'Karla';
-    font-size: 1.4svw;
-    font-weight: 300;
+    font-size: 3svh;
+    font-weight: 400;
     background-color: #fd7700;
 }
 
 .logoheader {
-    margin: 1.2svh 1svw 0 1.2svh;
+    margin: 1svh 1svw 0 1.2svh;
     border-radius: 50%;
-    height: 5svh;
+	height: 5svh;
 }
 
 .sidenav {
+	padding: 0;
     height: 100svh;
-    width: 20%;
+    position: fixed;
+    width: 4.8svw;
     background-color: #fd7700;
+    transition: all 0.15s ease-in-out;
+	transition-delay: 0.5s;
+}
+
+.sidenav:hover {
+    height: 100svh;
+    width: 20svw;
+    background-color: #fd7700;
+    transition: all 0.15s ease-in-out;
+}
+
+.navbtn1 {
+	width: 4.8svw;
+	padding: 3svh;
+    margin: 5svh auto 0 auto;
+    background-color: #ffffff;
+	box-shadow: none;
+	border: 1px solid #ff7b05;
+	border-radius: 0px;
+	transition: all 0.15s ease-in-out;
+}
+
+.sidenav .navbtn1{
+	transition-delay: 0.5s;
+}
+
+.sidenav:hover .navbtn1 {
+	width: 20svw;
+	transition: all 0.15s ease-in-out;
+}
+
+.navbtn1:hover {
+	color: #ffffff;
+	background-color: #000000;
+	transition: all 0.15s ease-in-out;
+	border: 1px solid #ffffff;
 }
