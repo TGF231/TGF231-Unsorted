@@ -32,33 +32,28 @@ header h1 {
     background-color: #fd7700;
 }
 
-.logoheader {
+#logoheader {
     margin: 1svh 1svw 0 1.2svh;
     border-radius: 50%;
 	height: 5svh;
 }
 
-.sidenav {
+#sidenav {
 	padding: 0;
     height: 100svh;
     position: fixed;
-    width: 4.8svw;
     background-color: #fd7700;
     transition: all 0.15s ease-in-out;
 	transition-delay: 0.5s;
 }
 
-.sidenav:hover {
-    height: 100svh;
-    width: 20svw;
+#sidenavul {
     background-color: #fd7700;
-    transition: all 0.15s ease-in-out;
 }
 
-.navbtn1 {
+.navbtn {
 	width: 4.8svw;
-	padding: 3svh;
-    margin: 5svh auto 0 auto;
+    margin: 5svh 0 0 -2px;
     background-color: #ffffff;
 	box-shadow: none;
 	border: 1px solid #ff7b05;
@@ -66,18 +61,26 @@ header h1 {
 	transition: all 0.15s ease-in-out;
 }
 
-.sidenav .navbtn1{
+#sidenav .navbtn{
 	transition-delay: 0.5s;
 }
 
-.sidenav:hover .navbtn1 {
-	width: 20svw;
-	transition: all 0.15s ease-in-out;
-}
-
-.navbtn1:hover {
+.navbtn:hover {
 	color: #ffffff;
 	background-color: #000000;
 	transition: all 0.15s ease-in-out;
 	border: 1px solid #ffffff;
+}
+
+#btnexpand {
+    cursor: pointer;
+    margin-right: -1svw;
+    color: #ffffff;
+    background-color: #fd7700;
+    box-shadow: none;
+    border-radius: 0 0.3svw 0.3svw 0;
+    border: 1px solid #ff7b05;
+    width: 1svw;
+    height: 5svh;
+    float: right;
 }
