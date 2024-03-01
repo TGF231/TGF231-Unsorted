@@ -39,8 +39,9 @@ header h1 {
 }
 
 #sidenav {
-	padding: 0;
+	padding: 0 1px 0 2px;
     height: 100svh;
+    width: 4.8svw;
     position: fixed;
     background-color: #fd7700;
     transition: all 0.15s ease-in-out;
@@ -61,8 +62,15 @@ header h1 {
 	transition: all 0.15s ease-in-out;
 }
 
+.navbtn a {
+    display: none;
+    background-color: inherit;
+    color: #000000;
+    font-style: none;
+}
+
 #sidenav .navbtn{
-	transition-delay: 0.5s;
+    transition: all 0.15s ease-in-out;
 }
 
 .navbtn:hover {
@@ -72,7 +80,13 @@ header h1 {
 	border: 1px solid #ffffff;
 }
 
+.navbtn:hover a {
+    color: #ffffff;
+    background-color: inherit;
+}
+
 #btnexpand {
+    position: relative;
     cursor: pointer;
     margin-right: -1svw;
     color: #ffffff;
@@ -83,4 +97,10 @@ header h1 {
     width: 1svw;
     height: 5svh;
     float: right;
+    transition: all 0.15s ease-in-out;
+}
+
+#btnexpand span {
+    background-color: #fd7700;
+    transition: all 0.15s ease-in-out;
 }
