@@ -18,30 +18,38 @@ body {
 }
 
 header {
-    height: 7svh;
+    height: 45px;
     display: flex;
     background-color: #fd7700;
 }
 
 header h1 {
-    margin: 1.8svh 0 0 0.2svw;
+    margin: 10px 0 auto 60px;
     color: white;
     font-family: 'Karla';
-    font-size: 3svh;
+    font-size: 15pt;
     font-weight: 400;
-    background-color: #fd7700;
+    background-color: transparent;
+    overflow: hidden;
+    position: absolute;
 }
 
 #logoheader {
-    margin: 1svh 1svw 0 1.2svh;
+    margin: auto 10px auto 10px;
     border-radius: 50%;
-	height: 5svh;
+	height: 70%;
+    transition: all 0.1s ease-in-out;
+}
+
+#logoheader:hover {
+    height: 80%;
+    transform: translate(-2px, 0px);
 }
 
 #sidenav {
 	padding: 0 1px 0 2px;
-    height: 100svh;
-    width: 4.8svw;
+    height: 100%;
+    width: 50px;
     position: fixed;
     background-color: #fd7700;
     transition: all 0.15s ease-in-out;
@@ -49,12 +57,12 @@ header h1 {
 }
 
 #sidenavul {
-    background-color: #fd7700;
+    background-color: transparent;
 }
 
 .navbtn {
-	width: 4.8svw;
-    margin: 5svh 0 0 -2px;
+	width: 30px;
+    margin: 10px 0 0 7px;
     background-color: #ffffff;
 	box-shadow: none;
 	border: 1px solid #ff7b05;
@@ -64,7 +72,7 @@ header h1 {
 
 .navbtn a {
     display: none;
-    background-color: inherit;
+    background-color: transparent;
     color: #000000;
     font-style: none;
 }
