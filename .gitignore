@@ -4,5 +4,4 @@ FERRAMENTAS MAXIMUS/*.csv
 MISC/
 Python Test/*.csv
 Python Test/*.xml
-SPED.TXT
-TEST.TXT
+Python Test/*.txt
