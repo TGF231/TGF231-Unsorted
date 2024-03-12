@@ -1,13 +1,45 @@
-# Sua string original
-string_original = '7,46,50,51,62,64,68,71,72,73,75,81,82,84,85,88,94,95,99,100,101,102,103,104,105,106,107,110,117,118,119,120,121,122,123,124,126,128,132,142,149,150,151,153,156,157,159,160,162,166,171,175,177,180,181,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256,257,258,259,261,263,264,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282,283,284,285,286,287'
+# Função para calcular o valor do ICMS com base na alíquota
+def calcular_icms(base_calculo, aliquota):
+    return base_calculo * (aliquota / 100)
 
-# Remova as aspas
-string_sem_aspas = string_original.replace("'", "")
+# Abrir o arquivo de texto SPED para leitura e criar um novo arquivo para escrita das modificações
+with open(r"C:\Users\thiag\OneDrive\Área de Trabalho\SPEDFISCAL_2024_02 - FEV.TXT", "r") as file, open(r"C:\Users\thiag\OneDrive\Área de Trabalho\SPEDFISCAL.TXT", "w") as output_file:
+    c100_info = None  # Variável para armazenar informações do registro C100 atual
+    
+    # Iterar sobre cada linha do arquivo
+    for line in file:
+        # Remover espaços em branco e quebras de linha e, em seguida, separar cada campo usando o caractere '|'
+        fields = line.strip().split("|")
+        
+        # Checar se a linha é um registro C100 e processar conforme necessário
+        if fields[1] == "C100":
+            # Modificar os campos especificados (21 e 22)
+            base_calculo = float(fields[21].replace(",", "."))
+            novo_icms = calcular_icms(base_calculo, 18)
+            fields[21] = "{:.2f}".format(base_calculo).replace(".", ",")
+            fields[22] = "{:.2f}".format(novo_icms).replace(".", ",")
+            
+            # Armazenar informações do registro C100 atual
+            c100_info = fields
+            
+            # Escrever o registro C100 modificado no arquivo
+            output_file.write("|".join(fields) + "\n")
+            
+        elif fields[1] == "C190":
+            # Modificar os campos especificados (2, 4, 6 e 7)
+            cst_icms = fields[2]
+            if cst_icms == "000" and fields[4] == "12,00":
+                fields[4] = "18,00"  # Modificar alíquota para 18%
+                base_calculo = float(fields[6].replace(",", "."))
+                novo_icms = calcular_icms(base_calculo, 18)
+                fields[7] = "{:.2f}".format(novo_icms).replace(".", ",")
+                
+            # Escrever o registro C190 modificado no arquivo
+            output_file.write("|".join(fields) + "\n")
+            
+        else:
+            # Escrever outras linhas no arquivo modificado
+            output_file.write("|".join(fields) + "\n")
 
-# Separe os números usando vírgula como delimitador
-numeros = string_sem_aspas.split(',')
-
-# Agora, 'numeros' é uma lista que você pode usar na sua consulta SQL
-# Exemplo de uso em uma consulta SELECT
-consulta_sql = f"SELECT * FROM sua_tabela WHERE seu_campo IN ({','.join(numeros)})"
-print(consulta_sql)
+# Mensagem de conclusão
+print("Alterações realizadas com sucesso. Arquivo 'sped_modificado.txt' criado com as modificações.")
