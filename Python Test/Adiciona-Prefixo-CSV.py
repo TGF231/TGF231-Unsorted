@@ -2,8 +2,8 @@ import pandas as pd
 import re
 
 # Carregar o arquivo CSV
-file_path = r'C:\Users\thiag\Downloads\contactsfields.csv'
-output_path = r'C:\Users\thiag\Downloads\contactsprefix.csv'
+file_path = r'C:\Users\thiag\Downloads\contactsprefix2.csv'
+output_path = r'C:\Users\thiag\Downloads\contactsprefix3.csv'
 
 # Carregar o arquivo CSV
 df = pd.read_csv(file_path)
@@ -20,7 +20,7 @@ def formatar_telefone(telefone):
         telefone_str = '+55' + telefone_str[1:]
 
     # Encontrar o código de operadora usando expressão regular
-    match = re.search(r'0?(41|12|14|15|21|43)(\d{10,11})', telefone_str)
+    match = re.search(r'[0\+]?(24|41|31|12|14|15|21|43)(\d{10,11})', telefone_str)
     if match:
         ddd_telefone = match.group(1)
         telefone_sem_ddd = match.group(2)

@@ -20,7 +20,7 @@ def verificar_formato_csv(arquivo_csv):
     return linhas_fora_formato
 
 def main():
-    arquivo_csv = r'C:\Users\thiag\Downloads\contactsprefix2.csv'
+    arquivo_csv = r'C:\Users\thiag\Downloads\contactsprefix3.csv'
     linhas_fora_formato = verificar_formato_csv(arquivo_csv)
     
     if linhas_fora_formato:
