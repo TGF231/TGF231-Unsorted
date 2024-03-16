@@ -12,7 +12,7 @@ function toggleNav() {
     var toggleButton = document.getElementById("btnexpand"); // Adiciona um ID ao botão no seu HTML
 
     if (sidenav.style.width === "250px") {
-        sidenav.style.width = "45px";
+        sidenav.style.width = "50px";
         expandText.style.opacity = 1;
         collapseText.style.opacity = 0;
     } else {

@@ -37,13 +37,13 @@ header h1 {
 #logoheader {
     margin: auto 10px auto 10px;
     border-radius: 50%;
-	height: 70%;
-    transition: all 0.1s ease-in-out;
+	height: 40px;
+    transition: all 0.15s ease-in-out;
 }
 
 #logoheader:hover {
-    height: 80%;
-    transform: translate(-2px, 0px);
+    height: 45px;
+    transform: translate(-2px, 2px);
 }
 
 #sidenav {
@@ -52,7 +52,7 @@ header h1 {
     width: 50px;
     position: fixed;
     background-color: #fd7700;
-    transition: all 0.15s ease-in-out;
+    transition: all 0.3s ease-in-out;
 	transition-delay: 0.5s;
 }
 
@@ -61,30 +61,34 @@ header h1 {
 }
 
 .navbtn {
-	width: 30px;
+	width: 50px;
     margin: 10px 0 0 7px;
     background-color: #ffffff;
 	box-shadow: none;
 	border: 1px solid #ff7b05;
 	border-radius: 0px;
-	transition: all 0.15s ease-in-out;
+	transition: all 0.3s ease-in-out;
 }
 
 .navbtn a {
-    display: none;
     background-color: transparent;
     color: #000000;
     font-style: none;
 }
 
+.navbtn a img {
+    height: 50px;
+    background-color: transparent;
+}
+
 #sidenav .navbtn{
-    transition: all 0.15s ease-in-out;
+    transition: all 0.3s ease-in-out;
 }
 
 .navbtn:hover {
 	color: #ffffff;
 	background-color: #000000;
-	transition: all 0.15s ease-in-out;
+	transition: all 0.3s ease-in-out;
 	border: 1px solid #ffffff;
 }
 
@@ -100,15 +104,15 @@ header h1 {
     color: #ffffff;
     background-color: #fd7700;
     box-shadow: none;
-    border-radius: 0 0.3svw 0.3svw 0;
+    border-radius: 0 4px 4px 0;
     border: 1px solid #ff7b05;
     width: 1svw;
     height: 5svh;
     float: right;
-    transition: all 0.15s ease-in-out;
+    transition: all 0.3s ease-in-out;
 }
 
 #btnexpand span {
     background-color: #fd7700;
-    transition: all 0.15s ease-in-out;
+    transition: all 0.3s ease-in-out;
 }
