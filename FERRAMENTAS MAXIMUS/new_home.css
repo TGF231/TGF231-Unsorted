@@ -5,6 +5,7 @@
 
 * {
     padding: 0;
+    margin: 0;
     background-color: #1a1a1a;
     font-family: "Karla", sans-serif !important;
     font-optical-sizing: auto !important;
@@ -13,14 +14,25 @@
     -webkit-user-select: none;
     user-select: none;
 }
+
 body {
     margin: 0;
+    padding: 0;
+}
+
+iframe {
+    padding: 0;
+    margin: 0 0 0 250px;
+    height: calc(100svh - 50px);
+    width: calc(100% - 250px);
 }
 
 header {
+    margin: 0;
     height: 45px;
     display: flex;
-    background-color: #fd7700;
+    background-color: #a80000;
+/*    background-color: #fd7700;*/
 }
 
 header h1 {
@@ -35,6 +47,7 @@ header h1 {
 }
 
 #logoheader {
+    background-color: transparent;
     margin: auto 10px auto 10px;
     border-radius: 50%;
 	height: 40px;
@@ -51,7 +64,7 @@ header h1 {
     height: 100%;
     width: 250px;
     position: fixed;
-    background-color: #fd7700;
+    background-color: #a80000;
     transition: all 0.3s ease-in-out;
 	transition-delay: 0.5s;
 }
@@ -61,13 +74,17 @@ header h1 {
 }
 
 .navbtn {
-    border-radius: 50% 0 0 50%;
+    cursor: pointer;
+    border-start-start-radius: 30px;
+    border-end-start-radius: 30px;
+    border-end-end-radius: 5px;
+    border-start-end-radius: 5px;
     display: flex;
 	width: 230px;
     margin: 10px 0 0 7px;
     background-color: #ffffff;
 	box-shadow: none;
-	border: 1px solid #ff7b05;
+	border: 1px solid #a80000;
 	transition: all 0.3s ease-in-out;
 }
 
@@ -79,8 +96,17 @@ header h1 {
 }
 
 .navbtn img {
-    height: 50px;
+    margin: 2.5px;
+    height: 45px;
     background-color: transparent;
+    transition: all 0.3s ease-in-out;
+}
+
+.navbtn:hover img {
+    margin: 2.5px;
+    height: 45px;
+    background-color: transparent;
+    filter: invert(1);
 }
 
 #sidenav .navbtn{
