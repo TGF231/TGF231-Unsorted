@@ -2,9 +2,10 @@ const xmlFileInput = document.getElementById('xmlFileInput');
 const label = document.querySelector('.file-label');
 const span = label.querySelector('span');
 const aliqtrib = parseFloat(document.getElementById('aliqtribInput').value);
+const originalInnerHTML = span.innerHTML;
 
 // Defina a altura inicial para 300px
-label.style.height = '300px';
+label.style.height = '80px';
 
 // Função para atualizar a altura
 function updateHeight(heightValue) {
@@ -41,22 +42,22 @@ function handleChange(files) {
 		span.innerHTML = fileListText;
 
 		// Atualize a altura para '60px' após a seleção de arquivo
-		updateHeight('60px');
+		updateHeight('40px');
 
 		// Verifique o tamanho do nome do arquivo
 		if (files[0].name.length > 35) {
 			// Se o nome do arquivo for maior que 35 caracteres, reduza o tamanho da fonte
-			updateFontSize('16pt');
-			updateHeight('90px');
+			updateFontSize('14pt');
+			updateHeight('60px');
 		} else {
 			// Caso contrário, mantenha o tamanho de fonte padrão
 			updateFontSize('22pt');
 		}
 	} else {
-		span.innerHTML = 'ARRASTE SEUS ARQUIVOS AQUI<br>OU<br>CLIQUE PARA SELECIONAR';
+		span.innerHTML = 'CLIQUE PARA SELECIONAR SEU(S) XML(S)';
 
-		// Restaure a altura padrão (300px) após a remoção do arquivo
-		updateHeight('300px');
+		// Restaure a altura padrão (60px) após a remoção do arquivo
+		updateHeight('60px');
 		// Restaure o tamanho de fonte padrão
 		updateFontSize('22pt');
 	}
@@ -73,33 +74,57 @@ label.addEventListener('dragenter', function (e) {
 label.addEventListener('dragover', function (e) {
 	e.preventDefault();
 	e.stopPropagation();
+	span.innerHTML = 'SOLTE O(S) ARQUIVO(S) AQUI';
 });
 
 label.addEventListener('dragleave', function (e) {
 	e.preventDefault();
 	e.stopPropagation();
-	label.classList.add('normal');
-	label.classList.remove('dragover');
-	delay(() => {
-		if (!this.classList.contains('dragover')) {
-			span.innerHTML = 'ARRASTE SEUS ARQUIVOS AQUI<br>OU<br>CLIQUE PARA SELECIONAR';
-		}
-	});
+	const rect = label.getBoundingClientRect();
+	if (
+		e.clientX < rect.left ||
+		e.clientX > rect.right ||
+		e.clientY < rect.top ||
+		e.clientY > rect.bottom
+	) {
+		label.classList.remove('dragover');
+		span.innerHTML = originalInnerHTML;
+	}
 });
 
 label.addEventListener('drop', function (e) {
 	e.preventDefault();
 	e.stopPropagation();
-	this.classList.remove('dragover');
+	label.classList.remove('dragover');
 
 	const droppedFiles = e.dataTransfer.files;
 
 	// Atualize a altura para '300px' após o processamento dos arquivos
-	updateHeight('300px');
+	updateHeight('60px');
 
 	// Atualize a função 'change' para ser chamada aqui também com os arquivos soltos
 	handleChange(droppedFiles);
 });
+
+function updateHeight(height) {
+	// Sua lógica para atualizar a altura
+}
+
+function handleChange(files) {
+	// Sua lógica para lidar com os arquivos
+}
+
+function delay(callback, time = 200) {
+	setTimeout(callback, time);
+}
+
+function updateHeight(height) {
+	// Sua lógica para atualizar a altura
+}
+
+function handleChange(files) {
+	// Sua lógica para lidar com os arquivos
+}
 
 
 function showLoader() {
