@@ -6,7 +6,7 @@
 * {
     padding: 0;
     margin: 0;
-    background-color: #1a1a1a;
+    background-color: #E0DDCF;
     font-family: "Karla", sans-serif !important;
     font-optical-sizing: auto !important;
     font-weight: normal;
@@ -31,7 +31,7 @@ header {
     margin: 0;
     height: 45px;
     display: flex;
-    background-color: #a80000;
+    background-color: #474448;
 /*    background-color: #fd7700;*/
 }
 
@@ -59,12 +59,24 @@ header h1 {
     transform: translate(-2px, 2px);
 }
 
+#mainpage {
+    box-shadow: rgba(0, 0, 0, 0.4) 2px 2px 2px inset;
+}
+
+iframe {
+    background-color: transparent;
+}
+
 #sidenav {
 	padding: 0 1px 0 2px;
     height: 100%;
-    width: 250px;
+    width: 200px;
+    border-width: 0 3px 0 0;
+    border-color: #474448;
+    border-style: solid;
+    box-shadow: rgba(0, 0, 0, 0.4) -2px 2px 2px inset;
     position: fixed;
-    background-color: #a80000;
+    background-color: #fff9f9;
     transition: all 0.3s ease-in-out;
 	transition-delay: 0.5s;
 }
@@ -74,17 +86,15 @@ header h1 {
 }
 
 .navbtn {
-    cursor: pointer;
-    border-start-start-radius: 30px;
-    border-end-start-radius: 30px;
-    border-end-end-radius: 5px;
-    border-start-end-radius: 5px;
+    padding: 2px;
     display: flex;
-	width: 230px;
+    cursor: pointer;
+    border-radius: 2px;
+	width: 180px;
     margin: 10px 0 0 7px;
-    background-color: #ffffff;
+    background-color: #E0DDCF;
 	box-shadow: none;
-	border: 1px solid #a80000;
+	border: 1px solid #474448;
 	transition: all 0.3s ease-in-out;
 }
 
@@ -96,6 +106,7 @@ header h1 {
 }
 
 .navbtn img {
+    display: none;
     margin: 2.5px;
     height: 45px;
     background-color: transparent;
@@ -103,6 +114,7 @@ header h1 {
 }
 
 .navbtn:hover img {
+    display: none;
     margin: 2.5px;
     height: 45px;
     background-color: transparent;
@@ -114,13 +126,13 @@ header h1 {
 }
 
 .navbtn:hover {
-	color: #ffffff;
+	color: #E0DDCF;
 	background-color: #000000;
 	transition: all 0.3s ease-in-out;
-	border: 1px solid #ffffff;
+	border: 1px solid #E0DDCF;
 }
 
 .navbtn:hover a {
-    color: #ffffff;
+    color: #E0DDCF;
     background-color: inherit;
 }

@@ -510,7 +510,7 @@ document.getElementById('verificarButton').addEventListener('click', function ()
 
 				codigoCell.textContent = cProd;
 				nomeCell.textContent = xProd;
-				tagZeradaCell.textContent = tagZerada || 'ARQUIVO VALIDADO COM SUCESSO'; // Mostra 'Nenhuma' se nada estiver zerado
+				tagZeradaCell.textContent = tagZerada || 'ALÍQUOTA INSERIDA CORRETAMENTE'; // Mostra 'Nenhuma' se nada estiver zerado
 				nfCell.textContent = nf; // Exibe o número da NF
 
 				// Ocultar o loader após o processamento
