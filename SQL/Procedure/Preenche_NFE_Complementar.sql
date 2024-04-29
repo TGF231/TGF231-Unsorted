@@ -3,7 +3,7 @@ UPDATE
     saidasitens si1
 SET
     si1.saidaitem_valor_bcicms = CASE
-        WHEN si1.saidaitem_valor_bcicms > 0
+        WHEN si1.saidaitem_valor_bcicms > '0'
         OR si1.csticms_id = '060'
         OR si1.csticms_id = '040'
         OR si1.csticms_id = '041' THEN '0'
@@ -18,15 +18,7 @@ SET
         )
     END
 WHERE
-    si1.saidas_id = :saida_destino_id
-    AND si1.produtos_id = (
-        SELECT
-            produtos_id
-        FROM
-            saidasitens
-        WHERE
-            saidas_id = :saida_origem_id ROWS 1
-    );
+    si1.saidas_id = :saida_destino_id;
 
 UPDATE
     saidasitens si1
@@ -39,13 +31,13 @@ SET
     END,
     si1.saidaitem_preco = '0',
     si1.saidaitem_valor_icms = CASE
-        WHEN si1.saidaitem_valor_bcicms > 0
+        WHEN si1.saidaitem_valor_bcicms > '0'
         OR si1.csticms_id = '060'
         OR si1.csticms_id = '040'
         OR si1.csticms_id = '041' THEN '0'
         ELSE (
             SELECT
-                si2.saidaitem_total_liquido * 18 / 100
+                SUM(si2.saidaitem_total_liquido * 18 / 100)
             FROM
                 saidasitens si2
             WHERE
