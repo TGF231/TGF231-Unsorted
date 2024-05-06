@@ -41,13 +41,8 @@ function handleChange(files) {
 		// Atualize o HTML do rótulo com o texto apropriado
 		span.innerHTML = fileListText;
 
-<<<<<<< HEAD
 		// Atualize a altura para '50px' após a seleção de arquivo
 		updateHeight('70px');
-=======
-		// Atualize a altura para '60px' após a seleção de arquivo
-		updateHeight('40px');
->>>>>>> 5100565f66bb21ffdbc1f65ada97c01f00988632
 
 		// Verifique o tamanho do nome do arquivo
 		if (files[0].name.length > 35) {

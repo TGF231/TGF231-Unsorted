@@ -1,9 +1,17 @@
+create
+or alter procedure PREENCHE_NFE_COMPL (
+    SAIDA_ORIGEM_ID INTEIRO not null,
+    SAIDA_DESTINO_ID INTEIRO not null
+) as declare variable TEMP_TOTAL_LIQUIDO decimal(18, 2);
+
+declare variable PRODUTOS_ID INTEIRO;
+
 BEGIN
 UPDATE
     saidasitens si1
 SET
     si1.saidaitem_valor_bcicms = CASE
-        WHEN si1.saidaitem_valor_bcicms > '0'
+        WHEN si1.saidaitem_valor_bcicms > 0
         OR si1.csticms_id = '060'
         OR si1.csticms_id = '040'
         OR si1.csticms_id = '041' THEN '0'
@@ -18,7 +26,15 @@ SET
         )
     END
 WHERE
-    si1.saidas_id = :saida_destino_id;
+    si1.saidas_id = :saida_destino_id
+    AND si1.produtos_id = (
+        SELECT
+            produtos_id
+        FROM
+            saidasitens
+        WHERE
+            saidas_id = :saida_origem_id ROWS 1
+    );
 
 UPDATE
     saidasitens si1
@@ -31,13 +47,13 @@ SET
     END,
     si1.saidaitem_preco = '0',
     si1.saidaitem_valor_icms = CASE
-        WHEN si1.saidaitem_valor_bcicms > '0'
+        WHEN si1.saidaitem_valor_bcicms > 0
         OR si1.csticms_id = '060'
         OR si1.csticms_id = '040'
         OR si1.csticms_id = '041' THEN '0'
         ELSE (
             SELECT
-                SUM(si2.saidaitem_total_liquido * 18 / 100)
+                si2.saidaitem_total_liquido * 18 / 100
             FROM
                 saidasitens si2
             WHERE
@@ -70,30 +86,32 @@ SET
 WHERE
     s.saidas_id = :saida_destino_id;
 
+BEGIN FOR
+SELECT
+    si.produtos_id,
+    si.saidaitem_total_liquido - si.saidaitem_valor_icms AS temp_total_liquido
+FROM
+    saidasitens si
+WHERE
+    si.saidas_id = :saida_origem_id INTO :produtos_id,
+    :temp_total_liquido DO BEGIN
 UPDATE
     saidasitens si
 SET
-    si.saidaitem_valor_bcpis = (
-        si.saidaitem_valor_bcicms - si.saidaitem_valor_icms
-    ),
-    si.saidaitem_valor_bccofins = (
-        si.saidaitem_valor_bcicms - si.saidaitem_valor_icms
-    ),
+    si.saidaitem_valor_bcpis = :temp_total_liquido,
+    si.saidaitem_valor_bccofins = :temp_total_liquido,
+    si.cstpis_id = '01',
+    si.cstcofins_id = '01',
     si.saidaitem_pis = '0.65',
     si.saidaitem_cofins = '3',
-    si.saidaitem_valor_pis = (
-        (
-            si.saidaitem_valor_bcicms - si.saidaitem_valor_icms
-        ) * 0.65 / 100
-    ),
-    si.saidaitem_valor_cofins = (
-        (
-            si.saidaitem_valor_bcicms - si.saidaitem_valor_icms
-        ) * 3 / 100
-    )
+    si.saidaitem_valor_pis = :temp_total_liquido * 0.65 / 100,
+    si.saidaitem_valor_cofins = :temp_total_liquido * 3 / 100
 WHERE
-    si.saidas_id = :saida_destino_id;
+    si.produtos_id = :produtos_id
+    and si.saidas_id = :saida_destino_id;
 
+END
+END
 UPDATE
     saidas s
 SET
