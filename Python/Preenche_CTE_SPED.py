@@ -1,14 +1,22 @@
+import os
+
 class RegistroD100:
     def __init__(self, campos):
         self.campos = campos
 
+# Função para ler o arquivo SPED
 def ler_arquivo_sped(nome_arquivo):
     registros_d100 = []
-    with open(nome_arquivo, 'r') as file:
+    # Obtém o diretório do script Python
+    diretorio_script = os.path.dirname(os.path.abspath(__file__))
+    # Constrói o caminho completo para o arquivo de entrada
+    caminho_arquivo = os.path.join(diretorio_script, nome_arquivo)
+    with open(caminho_arquivo, 'r') as file:
         for linha in file:
             campos = linha.strip().split('|')[1:-1]  # Ignorando o primeiro e o último vazio
-            if campos[0] == 'D100':
+            if campos and campos[0] == 'D100':
                 registros_d100.append(RegistroD100(campos))
+            yield linha
     return registros_d100
 
 def gerar_registro_d190(registro_d100):
@@ -24,32 +32,32 @@ def gerar_registro_d190(registro_d100):
     cod_obs = "1"  # Você pode alterar conforme necessário
 
     # Criando o registro D190
-    registro_d190 = [
-        "D190",
-        cst_icms,
-        cfop,
-        aliquota_icms,
-        vl_opr,
-        vl_bc_icms,
-        vl_icms,
-        vl_red_bc,
-        cod_obs
-    ]
+    registro_d190 = "|D190|" + cst_icms + "|" + cfop + "|" + str(aliquota_icms) + "|" + \
+                    str(vl_opr) + "|" + str(vl_bc_icms) + "|" + str(vl_icms) + "|" + \
+                    str(vl_red_bc) + "|" + cod_obs + "|\n"
 
     return registro_d190
 
-def escrever_arquivo_sped(registros_d190, nome_arquivo_saida):
-    with open(nome_arquivo_saida, 'w') as file:
-        for registro_d190 in registros_d190:
-            linha = '|' + '|'.join(map(str, registro_d190)) + '|\n'
-            file.write(linha)
+def escrever_arquivo_sped_com_d190(nome_arquivo_entrada, nome_arquivo_saida):
+    # Obtém o diretório do script Python
+    diretorio_script = os.path.dirname(os.path.abspath(__file__))
+    # Define o caminho completo para o arquivo de entrada
+    caminho_arquivo_entrada = os.path.join(diretorio_script, nome_arquivo_entrada)
+    # Define o caminho completo para o arquivo de saída
+    caminho_arquivo_saida = os.path.join(diretorio_script, nome_arquivo_saida)
+    
+    with open(caminho_arquivo_saida, 'w') as file_saida:
+        for linha in ler_arquivo_sped(nome_arquivo_entrada):
+            file_saida.write(linha)
+            campos = linha.strip().split('|')[1:-1]  # Ignorando o primeiro e o último vazio
+            if campos and campos[0] == 'D100':
+                registro_d100 = RegistroD100(campos)
+                registro_d190 = gerar_registro_d190(registro_d100)
+                file_saida.write(registro_d190)
 
 # Exemplo de uso:
-arquivo_entrada = '1.txt'
-arquivo_saida = '2.txt'
+arquivo_entrada = '1.txt'  # Nome do arquivo SPED
+arquivo_saida = '2.txt'  # Nome do arquivo de saída
 
-registros_d100 = ler_arquivo_sped(arquivo_entrada)
-registros_d190 = [gerar_registro_d190(registro_d100) for registro_d100 in registros_d100]
-
-escrever_arquivo_sped(registros_d190, arquivo_saida)
+escrever_arquivo_sped_com_d190(arquivo_entrada, arquivo_saida)
 print("Arquivo SPED com registros D190 gerado com sucesso!")
