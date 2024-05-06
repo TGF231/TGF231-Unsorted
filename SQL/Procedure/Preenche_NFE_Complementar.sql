@@ -51,15 +51,15 @@ SET
         OR si1.csticms_id = '060'
         OR si1.csticms_id = '040'
         OR si1.csticms_id = '041' THEN '0'
-        ELSE (
+        ELSE ((
             SELECT
-                si2.saidaitem_total_liquido * 18 / 100
+                si2.saidaitem_total_liquido
             FROM
                 saidasitens si2
             WHERE
                 si2.saidas_id = :saida_origem_id
                 AND si2.produtos_id = si1.produtos_id ROWS 1
-        )
+        ) * 18 / 100)
     END
 WHERE
     si1.saidas_id = :saida_destino_id;
@@ -122,13 +122,7 @@ SET
             saidasitens si
         WHERE
             si.saidas_id = :saida_destino_id
-    )
-WHERE
-    s.saidas_id = :saida_destino_id;
-
-UPDATE
-    saidas s
-SET
+    ),
     s.saida_valor_cofins = (
         SELECT
             SUM(si.saidaitem_valor_cofins)
