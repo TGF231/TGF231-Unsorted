@@ -5,30 +5,6 @@ declare variable TIPO_PESSOA integer;
 declare variable TIPO_CONTRIBUINTE integer;
 declare variable TIPO_CONSUMIDOR integer;
 BEGIN
-  BEGIN
-    INSERT INTO tiposclientes (tipocliente_nome) VALUES (1000, 'PESSOA FISICA');
-  END
-  BEGIN
-    INSERT INTO tiposclientes (tipocliente_nome) VALUES ('PESSOA JURIDICA');
-  END
-  BEGIN
-    INSERT INTO tiposclientes (tipocliente_nome) VALUES ('PRODUTOR RURAL');
-  END
-  BEGIN
-    INSERT INTO tiposclientes (tipocliente_nome) VALUES ('CONTRIBUINTE ICMS');
-  END
-  BEGIN
-    INSERT INTO tiposclientes (tipocliente_nome) VALUES ('CONTRIBUINTE ISENTO');
-  END
-  BEGIN
-    INSERT INTO tiposclientes (tipocliente_nome) VALUES ('NÃO CONTRIBUINTE');
-  END
-  BEGIN
-    INSERT INTO tiposclientes (tipocliente_nome) VALUES ('CONSUMIDOR NORMAL');
-  END
-  BEGIN
-    INSERT INTO tiposclientes (tipocliente_nome) VALUES ('CONSUMIDOR FINAL');
-  END
   FOR SELECT pessoas_id, pessoa_f_j FROM pessoas INTO :pessoas_id, :tipo_pessoa DO
   BEGIN
     IF (:tipo_pessoa = '0') THEN
