@@ -1,94 +1,79 @@
-import os
 import tkinter as tk
-import customtkinter as ctk
-from tkinter import *
-from customtkinter import *
+from tkinter import ttk
 
-root = Tk()
+class windows(tk.Tk):
+    def __init__(self, *args, **kwargs):
+        tk.Tk.__init__(self, *args, **kwargs)
+        # Adding a title to the window
+        self.wm_title("Test Application")
 
-script_dir = os.path.dirname(os.path.abspath(__file__))
-os.chdir(script_dir)
+        # creating a frame and assigning it to container
+        container = tk.Frame(self)
+        # specifying the region where the frame is packed in root
+        container.place(x=0,y=0,width=800,height=400)
 
+        # configuring the location of the container using grid
+        container.grid_rowconfigure(0, weight=1)
+        container.grid_columnconfigure(0, weight=1)
 
-bg = PhotoImage(file = "BKPMAX.gif")
+        # We will now create a dictionary of frames
+        self.frames = {}
+        # we'll create the frames themselves later but let's add the components to the dictionary.
+        for F in (MainPage, SidePage, CompletionScreen):
+            frame = F(container, self)
 
-class App():
-    def __init__(self):
-        self.root = root
-        self.tela()
-        self.frames()
-        self.wgt_frame1()
-        root.mainloop()
+            # the windows class acts as the root window for the frames.
+            self.frames[F] = frame
+            frame.grid(row=0, column=0, sticky="nsew")
 
-    def login(self):
-        print("click")
-
-    def tela(self):
-        self.root.title("teste")
-        self.root.geometry("800x400")
-        self.root.maxsize(width= 1063,
-                          height= 700)
-        self.root.minsize(width= 800,
-                          height= 400)
-        self.back = Label(root, image= bg)
-        self.back.place(relx= 0,
-                        rely= 0,
-                        relwidth= 1,
-                        relheight= 1)
-
-    def frames(self):
-        self.frame1 = CTkFrame(self.root,
-                               fg_color= 'transparent')
-        self.frame1.place(relx= 0,
-                          rely= 0,
-                          relwidth= 1,
-                          relheight= 1)
-
-    def wgt_frame1(self):
-        self.lb_titulo = CTkLabel(self.frame1,
-                                  text="Backup Maximus",
-                                  text_color="black",
-                                  font=("Noto Sans", 36, "bold"))
-        self.lb_titulo.place(relx= 0.32,
-                             rely= 0.1)
-
-        self.acesso_entry = CTkEntry(self.frame1,
-                                     placeholder_text= "Acesso",
-                                     placeholder_text_color= "#828282",
-                                     text_color= "black",
-                                     fg_color= "#eaeaea",
-                                     corner_radius= 5,
-                                     font=("Noto Sans", 20),
-                                     justify= "center")
-        self.acesso_entry.place(relx= 0.2,
-                                rely= 0.4,
-                                relwidth= 0.6,
-                                relheight= 0.1)
+        # Using a method to switch frames
+        self.show_frame(MainPage)
         
-        self.senha_entry = CTkEntry(self.frame1,
-                                     placeholder_text= "Senha",
-                                     placeholder_text_color= "#828282",
-                                     text_color= "black",
-                                     fg_color= "#eaeaea",
-                                     corner_radius= 5,
-                                     font=("Noto Sans", 20),
-                                     show="*",
-                                     justify= "center")
-        self.senha_entry.place(relx= 0.2,
-                                rely= 0.55,
-                                relwidth= 0.6,
-                                relheight= 0.1)
-        
-        self.bt_continuar = CTkButton(self.frame1,
-                                 fg_color=("black", "black"),
-                                 hover_color=("darkgray", "darkgray"),
-                                 text="Continuar",
-                                 font=("Noto Sans", 20),
-                                 corner_radius= 5,
-                                 command= self.login)
-        self.bt_continuar.place(relx= 0.4,
-                                rely= 0.7,
-                                relwidth= 0.2,
-                                relheight= 0.08)
+    def show_frame(self, cont):
+        frame = self.frames[cont]
+        # raises the current frame to the top
+        frame.tkraise()
+    
+class MainPage(tk.Frame):
+    def __init__(self, parent, controller):
+        tk.Frame.__init__(self, parent)
+        label = tk.Label(self, text="Backup Maximus")
+        label.place()
 
-App()
+        # We use the switch_window_button in order to call the show_frame() method as a lambda function
+        switch_window_button = tk.Button(
+            self,
+            text="Go to the Side Page",
+            command=lambda: controller.show_frame(SidePage),
+        )
+        switch_window_button.pack(side="bottom", fill=tk.X)
+
+
+class SidePage(tk.Frame):
+    def __init__(self, parent, controller):
+        tk.Frame.__init__(self, parent)
+        label = tk.Label(self, text="This is the Side Page")
+        label.pack(padx=10, pady=10)
+
+        switch_window_button = tk.Button(
+            self,
+            text="Go to the Completion Screen",
+            command=lambda: controller.show_frame(CompletionScreen),
+        )
+        switch_window_button.pack(side="bottom", fill=tk.X)
+
+
+class CompletionScreen(tk.Frame):
+    def __init__(self, parent, controller):
+        tk.Frame.__init__(self, parent)
+        label = tk.Label(self, text="Completion Screen, we did it!")
+        label.pack(padx=10, pady=10)
+        switch_window_button = ttk.Button(
+            self, text="Return to menu", command=lambda: controller.show_frame(MainPage)
+        )
+        switch_window_button.pack(side="bottom", fill=tk.X)
+        
+        
+if __name__ == "__main__":
+    testObj = windows()
+    testObj.mainloop()
