@@ -2,3 +2,4 @@ MISC/
 *.csv
 *.xml
 *.txt
+.log
