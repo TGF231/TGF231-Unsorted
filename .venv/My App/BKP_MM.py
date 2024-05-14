@@ -90,9 +90,5 @@ class App():
                                 rely= 0.7,
                                 relwidth= 0.2,
                                 relheight= 0.08)
-        
-    
-
-
 
 App()
