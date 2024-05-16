@@ -29,14 +29,13 @@ iframe {
 
 header {
     margin: 0;
-    height: 45px;
+    height: 5.5svh;
     display: flex;
-    background-color: #474448;
-/*    background-color: #fd7700;*/
+    background-color: #366cff;
 }
 
 header h1 {
-    margin: 10px 0 auto 60px;
+    margin: 1svh 0 1svh 0.8svw;
     color: white;
     font-family: 'Karla';
     font-size: 15pt;
@@ -46,23 +45,6 @@ header h1 {
     position: absolute;
 }
 
-#logoheader {
-    background-color: transparent;
-    margin: auto 10px auto 10px;
-    border-radius: 50%;
-	height: 40px;
-    transition: all 0.15s ease-in-out;
-}
-
-#logoheader:hover {
-    height: 45px;
-    transform: translate(-2px, 2px);
-}
-
-#mainpage {
-    box-shadow: rgba(0, 0, 0, 0.4) 2px 2px 2px inset;
-}
-
 iframe {
     background-color: transparent;
 }
@@ -70,11 +52,10 @@ iframe {
 #sidenav {
 	padding: 0 1px 0 2px;
     height: 100%;
-    width: 200px;
+    width: 16svw;
     border-width: 0 3px 0 0;
-    border-color: #474448;
+    border-color: #366cff;
     border-style: solid;
-    box-shadow: rgba(0, 0, 0, 0.4) -2px 2px 2px inset;
     position: fixed;
     background-color: #fff9f9;
     transition: all 0.3s ease-in-out;
@@ -94,7 +75,7 @@ iframe {
     margin: 10px 0 0 7px;
     background-color: #E0DDCF;
 	box-shadow: none;
-	border: 1px solid #474448;
+	border: 1px solid #366cff;
 	transition: all 0.3s ease-in-out;
 }
 

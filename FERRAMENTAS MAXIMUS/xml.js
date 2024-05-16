@@ -106,24 +106,9 @@ label.addEventListener('drop', function (e) {
 	handleChange(droppedFiles);
 });
 
-function updateHeight(height) {
-	// Sua lógica para atualizar a altura
-}
-
-function handleChange(files) {
-	// Sua lógica para lidar com os arquivos
-}
 
 function delay(callback, time = 200) {
 	setTimeout(callback, time);
-}
-
-function updateHeight(height) {
-	// Sua lógica para atualizar a altura
-}
-
-function handleChange(files) {
-	// Sua lógica para lidar com os arquivos
 }
 
 

@@ -25,7 +25,7 @@ body {
 .duvidas-container a {
 	font-size: 1svw;
 	display: inline-block;
-	color: #8888ff;
+	color: #366cff;
 	text-decoration: none;
 	transition: transform 0.2s ease-in-out;
 	padding: 0;
@@ -101,8 +101,9 @@ input[type=file]::file-selector-button {
 	text-align: center;
 	font-size: 22pt;
 	font-weight: bolder;
-	background-color: #8888ff;
-	border: 1px solid #8888ff;
+	background-color: #366cff;
+	border: 1px solid #366cff;
+	color: white;
 	cursor: pointer;
 	transition: 0.15s ease-in-out;
 	align-items: center;
@@ -111,6 +112,7 @@ input[type=file]::file-selector-button {
 }
 
 #file-span {
+	color: white;
 	z-index: 0;
 	margin: 0 auto;
 	padding: 20px auto;
@@ -119,12 +121,12 @@ input[type=file]::file-selector-button {
 
 .file-label:hover #file-span {
 	padding: 40px auto;
-	color: #8888ff !important;
+	color: #366cff !important;
 }
 
 .file-label:hover {
 	background-color: #ffffff;
-	border: 1px solid #8888ff;
+	border: 1px solid #366cff;
 }
 
 ul {
@@ -136,8 +138,9 @@ ul {
 button {
 	margin: 1svh auto 0 auto;
 	padding: 1.4svh;
-	background-color: #8888ff;
-	border: 1px solid #8888ff;
+	background-color: #366cff;
+	border: 1px solid #366cff;
+	color: white;
 	border-radius: 6px;
 	cursor: pointer;
 	text-decoration: none;
@@ -153,7 +156,7 @@ button:hover {
 	margin: 1svh auto 0 auto;
 	padding: 1.4svh;
 	background-color: #ffffff;
-	color: #8888ff;
+	color: #366cff;
 	box-shadow: none;
 	border-radius: 6px;
 	cursor: pointer;
@@ -183,8 +186,9 @@ button:hover {
 	height: 60px;
 	margin: 1svh auto 0 auto;
 	padding: 1.4svh;
-	background-color: #8888ff;
-	border: 1px solid #8888ff;
+	background-color: 	#366cff;
+	border: 1px solid #366cff;
+	color: white;
 	border-radius: 6px;
 	cursor: pointer;
 	text-decoration: none;
@@ -202,7 +206,7 @@ button:hover {
 	margin: 1svh auto 0 auto;
 	padding: 1.4svh;
 	background-color: #ffffff;
-	color: #8888ff;
+	color: #366cff;
 	box-shadow: none;
 	border-radius: 6px;
 	cursor: pointer;
@@ -290,7 +294,8 @@ table {
 }
 
 th {
-	background-color: #8888ff;
+	background-color: #366cff;
+	color: white;
 	text-align: center;
 	text-decoration: none;
 	font-weight: bold;
@@ -307,6 +312,7 @@ th {
 
 td {
 	background-color: #d4d4d4;
+	color: #366cff;
 	margin-top: 1svh;
 	padding: auto;
 	text-decoration: none;
@@ -425,7 +431,7 @@ td {
 
 .loader {
 	border: 16px solid #d4d4d4;
-	border-top: 16px solid #8888ff;
+	border-top: 16px solid #366cff;
 	border-radius: 50%;
 	width: 120px;
 	height: 120px;
