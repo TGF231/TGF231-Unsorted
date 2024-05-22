@@ -78,6 +78,11 @@ h1 {
 	text-align: center;
 }
 
+.aliqtribinput {
+	margin: auto 10px auto 10px;
+	
+}
+
 input[type=number] {
 	border-radius: 6px;
 	border-width: 1px;
