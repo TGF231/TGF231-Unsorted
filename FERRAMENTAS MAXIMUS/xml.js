@@ -4,8 +4,8 @@ const span = label.querySelector('span');
 const aliqtrib = parseFloat(document.getElementById('aliqtribInput').value);
 const originalInnerHTML = span.innerHTML;
 
-// Defina a altura inicial para 300px
-label.style.height = '80px';
+// Defina a altura inicial para 10svh
+label.style.height = '10svh';
 
 // Função para atualizar a altura
 function updateHeight(heightValue) {
@@ -41,8 +41,8 @@ function handleChange(files) {
 		// Atualize o HTML do rótulo com o texto apropriado
 		span.innerHTML = fileListText;
 
-		// Atualize a altura para '50px' após a seleção de arquivo
-		updateHeight('70px');
+		// Atualize a altura para '8svh' após a seleção de arquivo
+		updateHeight('7svh');
 
 		// Verifique o tamanho do nome do arquivo
 		if (files[0].name.length > 35) {
@@ -165,7 +165,6 @@ function showAfterLoader(elementId) {
 }
 
 function calculateall() {
-	const aliqtrib = parseFloat(document.getElementById('aliqtribInput').value);
 	showLoader(); // Mostra a barra de carregamento
 	showResults('none'); // Ocultar a classe "result"
 	showresultvalues('none'); // Ocultar a classe "resultvalues"
