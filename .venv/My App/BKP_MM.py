@@ -31,24 +31,24 @@ class LoginApp:
         self.title_label.place(x=200, y=100)
         
         # Frame para o formulário de login
-        self.login_frame = ctk.CTkFrame(root, fg_color="transparent", corner_radius=0, width=500, height=400, bg_color="transparent")
-        self.login_frame.place(x=400, y=350, anchor='center')
+        self.login_frame = ctk.CTkFrame(root, fg_color="light_gray", corner_radius=0, width=500, height=240, bg_color="transparent")
+        self.login_frame.place(x=400, y=300, anchor='center')
 
         self.user_label = ctk.CTkLabel(self.login_frame, text="Usuário:", text_color="Black", font=("Noto Sans", 20))
-        self.user_label.place(x=100, y=120)
+        self.user_label.place(x=100, y=60)
         
         self.user_entry = ctk.CTkEntry(self.login_frame, fg_color="white", text_color="black", width=200)
-        self.user_entry.place(x=200, y=120)
+        self.user_entry.place(x=200, y=60)
 
         # Definir o foco após uma pequena pausa para garantir que a janela esteja completamente renderizada
         self.user_entry.after(100, lambda: self.user_entry.focus_set())
         self.user_entry.bind('<Return>', lambda event: self.pass_entry.focus())  # Mover para o campo de senha ao pressionar Enter
 
         self.pass_label = ctk.CTkLabel(self.login_frame, text="Senha:", text_color="Black", font=("Noto Sans", 20))
-        self.pass_label.place(x=100, y=180)
+        self.pass_label.place(x=100, y=120)
 
         self.pass_entry = ctk.CTkEntry(self.login_frame, show='*', fg_color="white", text_color="black", width=160)
-        self.pass_entry.place(x=200, y=180)
+        self.pass_entry.place(x=200, y=120)
         self.pass_entry.bind('<Return>', lambda event: self.login())  # Realizar login ao pressionar Enter
 
         self.show_password = False
@@ -58,10 +58,10 @@ class LoginApp:
         self.eye_closed_image = ctk.CTkImage(Image.open(eye_closed_path), size=(20, 20))
 
         self.show_pass_button = ctk.CTkButton(self.login_frame, image=self.eye_closed_image, text="", command=self.toggle_password, width=40)
-        self.show_pass_button.place(x=360, y=180)
+        self.show_pass_button.place(x=360, y=120)
 
         self.login_button = ctk.CTkButton(self.login_frame, text="Continuar", command=self.login, width=200)
-        self.login_button.place(x=160, y=240)
+        self.login_button.place(x=160, y=180)
 
     def toggle_password(self):
         if self.show_password:
@@ -79,7 +79,7 @@ class LoginApp:
             self.open_second_page()
         else:
             messagebox.showerror("Login", "Usuário ou senha incorretos!")
-
+    
     def open_second_page(self):
         # Limpar a janela principal
         for widget in self.root.winfo_children():
@@ -95,34 +95,35 @@ class LoginApp:
         self.background_label = ctk.CTkLabel(self.root, image=self.bg_image, text="")
         self.background_label.place(relwidth=1, relheight=1)
 
-        self.title_label = ctk.CTkLabel(self.root, text_color="black", bg_color="white", text="GERENCIADOR DE BACKUP")
-        self.title_label.place(x=0.3, y=0.1, relwidth=0.4)
+        # Criar o title_label e second_page_frame novamente
+        self.title_label = ctk.CTkLabel(self.root, text_color="black", bg_color="white", text="GERENCIADOR DE BACKUP", font=("Noto Sans", 25))
+        self.second_page_frame = ctk.CTkFrame(self.root, bg_color="white", fg_color="gray", width=500, height=400)  # Adicione esta linha aqui
 
-        # Frame para a segunda página
-        self.second_page_frame = ctk.CTkFrame(self.root, fg_color='white', corner_radius=0, width=640, height=300)
-        self.second_page_frame.place(x=0.5, y=80, anchor='n')
+        # Obter a largura e a altura da janela root
+        root_width = self.root.winfo_width()
+        root_height = self.root.winfo_height()
 
-        # Lista suspensa para unidades dos dispositivos externos
-        self.device_label = ctk.CTkLabel(self.second_page_frame, text="Selecione a unidade:", text_color="black")
-        self.device_label.place(x=0.1, y=0.1)
+        # Centralizar os widgets
+        self.title_label.place(x=root_width / 2, y=50, anchor='center')
+        self.second_page_frame.place(x=root_width / 2, y=root_height / 2, anchor='center')
 
-        self.device_combobox = ctk.CTkComboBox(self.second_page_frame, values=self.get_drives())
-        self.device_combobox.place(x=0.4, y=0.1, relwidth=0.5)
+        # Obter a largura e a altura do second_page_frame
+        frame_width = self.second_page_frame.winfo_width()
+        frame_height = self.second_page_frame.winfo_height()
 
-        # Frame para mostrar se é arquivo ou pasta
-        self.selection_frame = ctk.CTkFrame(self.second_page_frame, fg_color='white', corner_radius=0, width=760, height=200)
-        self.selection_frame.place(x=20, y=80)  # Ajuste aqui para altura fixa
+        self.device_label.place(x=frame_width / 2, y=20, anchor='center')
+        self.device_combobox.place(x=frame_width / 2, y=60, anchor='center')
+        self.selection_frame.place(x=frame_width / 2, y=frame_height / 2, anchor='center')
 
-        # Label para mostrar se é arquivo ou pasta
-        self.selection_label = ctk.CTkLabel(self.selection_frame, text="", fg_color="white", corner_radius=15, text_color="black", width=760, height=200)
-        self.selection_label.place(x=0, y=0)
+        # Obter a largura e a altura do selection_frame
+        selection_frame_width = self.selection_frame.winfo_width()
+        selection_frame_height = self.selection_frame.winfo_height()
 
-        self.add_button = ctk.CTkButton(self.second_page_frame, text="Adicionar", command=self.open_add_dialog, width=600, height=20)
-        self.add_button.place(x=20, y=230)  # Ajuste aqui
-        
+        self.selection_label.place(x=selection_frame_width / 2, y=20, anchor='center')
+        self.add_button.place(x=frame_width / 2, y=frame_height - 20, anchor='center')
+
         # Atualizar as labels com os registros
         self.update_selection_label()  # Adicione esta linha aqui
-
 
     def get_drives(self):
         if os.name == 'nt':  # Windows
