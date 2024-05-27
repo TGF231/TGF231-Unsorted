@@ -81,30 +81,24 @@ class LoginApp:
         for widget in self.root.winfo_children(): # Limpar a janela principal
             widget.destroy()
 
-        # Definir o caminho das imagens
         script_dir = os.path.dirname(os.path.abspath(__file__))
         bg_image_path = os.path.join(script_dir, "bgconfig.png")
-        
-        # Obter a largura e a altura da janela root
         root_width = self.root.winfo_width()
         root_height = self.root.winfo_height()
 
-        # Carregar imagem de fundo
+        # Criar os widgets
         self.bg_image = ctk.CTkImage(Image.open(bg_image_path), size=(800, 600))
-
         self.background_label = ctk.CTkLabel(self.root, image=self.bg_image, text="")
-        self.background_label.place(relwidth=1, relheight=1)
-
-        # Criar o title_label e second_page_frame novamente
         self.title_label = ctk.CTkLabel(self.root, text_color="black", bg_color="white", text="GERENCIADOR DE BACKUP", font=("Noto Sans", 25))
-        self.second_page_frame = ctk.CTkFrame(self.root, bg_color="white", fg_color="gray", width=500, height=400)  # Adicione esta linha aqui
+        self.second_page_frame = ctk.CTkFrame(self.root, bg_color="white", fg_color="gray", width=500, height=400)
 
-        # Centralizar os widgets
+        # Carregar os widgets da segunda página
         self.title_label.place(x=root_width / 2, y=50, anchor='center')
+        self.background_label.place(relwidth=1, relheight=1)
         self.second_page_frame.place(x=root_width / 2, y=root_height / 2, anchor='center')
         
         # Atualizar as labels com os registros
-        self.update_selection_label()  # Adicione esta linha aqui
+        self.update_selection_label()
 
     def get_drives(self):
         if os.name == 'nt':  # Windows
@@ -119,40 +113,32 @@ class LoginApp:
         self.add_dialog.title("Adicionar")
         self.add_dialog.geometry("500x250")
 
-        # Garantir que a janela apareça em primeiro plano
+        # Posicionar a janela no topo
         self.add_dialog.lift()
         self.add_dialog.attributes('-topmost', True)
         self.add_dialog.after_idle(self.add_dialog.attributes, '-topmost', False)
-
-        self.selection_var = tk.StringVar(value="arquivo")
-
-        # Opções de seleção
-        self.file_select = ctk.CTkLabel(self.add_dialog, text="Selecione o que deseja adicionar ao backup:", text_color="black")
-        self.file_select.place(x=0.1, y=0.02)
         
+        # Adicionar widgets à janela
+        # Adcionar variável de seleção
+        self.selection_var = tk.StringVar(value="arquivo")
+        self.file_select = ctk.CTkLabel(self.add_dialog, text="Selecione o que deseja adicionar ao backup:", text_color="black")
         self.file_radio = ctk.CTkRadioButton(self.add_dialog, text="Arquivo", variable=self.selection_var, value="arquivo", text_color="black")
-        self.file_radio.place(x=0.1, y=0.15)
-
         self.folder_radio = ctk.CTkRadioButton(self.add_dialog, text="Pasta", variable=self.selection_var, value="pasta", text_color="black")
-        self.folder_radio.place(x=0.1, y=0.25)
-
         self.alias_radio = ctk.CTkRadioButton(self.add_dialog, text="Alias e Servidor", variable=self.selection_var, value="alias", text_color="black")
-        self.alias_radio.place(x=0.1, y=0.35)
-
-        # Entradas para alias e local do servidor Firebird
         self.alias_label = ctk.CTkLabel(self.add_dialog, text="Alias:", text_color="black")
-        self.alias_label.place(x=0.1, y=0.45)
-
-        self.alias_entry = ctk.CTkEntry(self.add_dialog, fg_color="white", text_color="black")
-        self.alias_entry.place(x=0.35, y=0.45, relwidth=0.5)
-
+        self.alias_entry = ctk.CTkEntry(self.add_dialog, fg_color="white", text_color="black")  
         self.server_label = ctk.CTkLabel(self.add_dialog, text="Local do Servidor:", text_color="black")
-        self.server_label.place(x=0.1, y=0.6)
-
         self.server_entry = ctk.CTkEntry(self.add_dialog, fg_color="white", text_color="black")
-        self.server_entry.place(x=0.35, y=0.6, relwidth=0.5)
-
         self.add_confirm_button = ctk.CTkButton(self.add_dialog, text="Confirmar", command=self.add_selection)
+        
+        self.file_select.place(x=0.1, y=0.02)
+        self.file_radio.place(x=0.1, y=0.15)
+        self.folder_radio.place(x=0.1, y=0.25)
+        self.alias_radio.place(x=0.1, y=0.35)
+        self.alias_label.place(x=0.1, y=0.45)
+        self.alias_entry.place(x=0.35, y=0.45, relwidth=0.5)
+        self.server_label.place(x=0.1, y=0.6)
+        self.server_entry.place(x=0.35, y=0.6, relwidth=0.5)
         self.add_confirm_button.place(x=0.3, y=0.8, relwidth=0.4)
 
     def add_selection(self):
