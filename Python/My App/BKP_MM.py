@@ -1,16 +1,25 @@
 import os
 import tkinter as tk
-from tkinter import filedialog, messagebox
+from tkinter import *
+from tkinter import messagebox, filedialog
 from PIL import Image
 import customtkinter as ctk
 import configparser
 
 class LoginApp:
     def __init__(self, root):
-        self.root = root
-        self.root.configure(fg_color="white")
-        self.root.title("BACKUP MAXIMUS")
-        self.root.geometry("800x600+450+200")
+        
+        app_w = 800 # Largura da janela
+        app_h = 600 # Altura da janela
+        scr_w = root.winfo_screenwidth() # Largura da tela
+        scr_h = root.winfo_screenheight() # Altura da tela
+        x = scr_w//2 - app_w//2 # Posição x da janela
+        y = scr_h//2 - app_h//2 # Posição y da janela
+        
+        self.root = root # Atribuir a janela principal ao atributo de classe
+        self.root.configure(fg_color="white") # Definir a cor principal do texto para branco
+        self.root.title("BACKUP MAXIMUS") # Definir o título da janela
+        self.root.geometry(f'{app_w}x{app_h}+{int(x)}+{int(y)}') # Centralizar a janela
         self.root.resizable(False, False)  # Impedir redimensionamento manual
         self.labels = []  # Inicialização da lista de labels
         self.config_file_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "registros.conf")  # Inicialização do caminho do arquivo de configuração
@@ -20,50 +29,38 @@ class LoginApp:
         bg_image_path = os.path.join(script_dir, "bglogin.png")
         eye_open_path = os.path.join(script_dir, "open.png")
         eye_closed_path = os.path.join(script_dir, "closed.png")
-
-        # Carregar imagem de fundo
+        
+        # Criar os widgets
         self.bg_image = ctk.CTkImage(Image.open(bg_image_path), size=(800, 600))
-
         self.background_label = ctk.CTkLabel(root, image=self.bg_image, text="")
-        self.background_label.place(relwidth=1, relheight=1)
-
         self.title_label = ctk.CTkLabel(root, text_color="black", bg_color="white", text="BACKUP MAXIMUS", font=("Noto Sans", 40), width=400)
-        self.title_label.place(x=200, y=100)
-        
-        # Frame para o formulário de login
-        self.login_frame = ctk.CTkFrame(root, fg_color="light_gray", corner_radius=0, width=500, height=240, bg_color="transparent")
-        self.login_frame.place(x=400, y=300, anchor='center')
-
+        self.login_frame = ctk.CTkFrame(root, fg_color="gray", corner_radius=0, width=500, height=240, bg_color="transparent")
         self.user_label = ctk.CTkLabel(self.login_frame, text="Usuário:", text_color="Black", font=("Noto Sans", 20))
-        self.user_label.place(x=100, y=60)
-        
         self.user_entry = ctk.CTkEntry(self.login_frame, fg_color="white", text_color="black", width=200)
-        self.user_entry.place(x=200, y=60)
-
-        # Definir o foco após uma pequena pausa para garantir que a janela esteja completamente renderizada
-        self.user_entry.after(100, lambda: self.user_entry.focus_set())
-        self.user_entry.bind('<Return>', lambda event: self.pass_entry.focus())  # Mover para o campo de senha ao pressionar Enter
-
         self.pass_label = ctk.CTkLabel(self.login_frame, text="Senha:", text_color="Black", font=("Noto Sans", 20))
-        self.pass_label.place(x=100, y=120)
-
         self.pass_entry = ctk.CTkEntry(self.login_frame, show='*', fg_color="white", text_color="black", width=160)
-        self.pass_entry.place(x=200, y=120)
-        self.pass_entry.bind('<Return>', lambda event: self.login())  # Realizar login ao pressionar Enter
-
-        self.show_password = False
-
-        # Carregar imagens dos ícones
         self.eye_open_image = ctk.CTkImage(Image.open(eye_open_path), size=(20, 20))
         self.eye_closed_image = ctk.CTkImage(Image.open(eye_closed_path), size=(20, 20))
-
         self.show_pass_button = ctk.CTkButton(self.login_frame, image=self.eye_closed_image, text="", command=self.toggle_password, width=40)
-        self.show_pass_button.place(x=360, y=120)
-
         self.login_button = ctk.CTkButton(self.login_frame, text="Continuar", command=self.login, width=200)
+        
+        # Posicionar os widgets na tela
+        self.background_label.place(relwidth=1, relheight=1)
+        self.title_label.place(x=200, y=100)
+        self.login_frame.place(x=400, y=300, anchor='center')
+        self.user_label.place(x=100, y=60)
+        self.user_entry.place(x=200, y=60)
+        self.pass_label.place(x=100, y=120)
+        self.pass_entry.place(x=200, y=120)
+        self.show_pass_button.place(x=360, y=120)
         self.login_button.place(x=160, y=180)
+        
+        self.user_entry.after(100, lambda: self.user_entry.focus_set()) # Focar no campo de usuário
+        self.user_entry.bind('<Return>', lambda event: self.pass_entry.focus()) # Mudar para o campo de senha ao pressionar Enter
+        self.pass_entry.bind('<Return>', lambda event: self.login()) # Realizar login ao pressionar Enter
+        self.show_password = False # Inicializar a variável para mostrar/ocultar a senha
 
-    def toggle_password(self):
+    def toggle_password(self): # Função para mostrar/ocultar a senha
         if self.show_password:
             self.pass_entry.configure(show='*')
             self.show_pass_button.configure(image=self.eye_closed_image)
@@ -72,22 +69,25 @@ class LoginApp:
             self.show_pass_button.configure(image=self.eye_open_image)
         self.show_password = not self.show_password
 
-    def login(self):
+    def login(self): # Função para realizar o login
         username = self.user_entry.get()
         password = self.pass_entry.get()
-        if username == "admin" and password == "admin":
+        if username == "123" and password == "123":
             self.open_second_page()
         else:
             messagebox.showerror("Login", "Usuário ou senha incorretos!")
     
     def open_second_page(self):
-        # Limpar a janela principal
-        for widget in self.root.winfo_children():
+        for widget in self.root.winfo_children(): # Limpar a janela principal
             widget.destroy()
 
         # Definir o caminho das imagens
         script_dir = os.path.dirname(os.path.abspath(__file__))
         bg_image_path = os.path.join(script_dir, "bgconfig.png")
+        
+        # Obter a largura e a altura da janela root
+        root_width = self.root.winfo_width()
+        root_height = self.root.winfo_height()
 
         # Carregar imagem de fundo
         self.bg_image = ctk.CTkImage(Image.open(bg_image_path), size=(800, 600))
@@ -99,29 +99,10 @@ class LoginApp:
         self.title_label = ctk.CTkLabel(self.root, text_color="black", bg_color="white", text="GERENCIADOR DE BACKUP", font=("Noto Sans", 25))
         self.second_page_frame = ctk.CTkFrame(self.root, bg_color="white", fg_color="gray", width=500, height=400)  # Adicione esta linha aqui
 
-        # Obter a largura e a altura da janela root
-        root_width = self.root.winfo_width()
-        root_height = self.root.winfo_height()
-
         # Centralizar os widgets
         self.title_label.place(x=root_width / 2, y=50, anchor='center')
         self.second_page_frame.place(x=root_width / 2, y=root_height / 2, anchor='center')
-
-        # Obter a largura e a altura do second_page_frame
-        frame_width = self.second_page_frame.winfo_width()
-        frame_height = self.second_page_frame.winfo_height()
-
-        self.device_label.place(x=frame_width / 2, y=20, anchor='center')
-        self.device_combobox.place(x=frame_width / 2, y=60, anchor='center')
-        self.selection_frame.place(x=frame_width / 2, y=frame_height / 2, anchor='center')
-
-        # Obter a largura e a altura do selection_frame
-        selection_frame_width = self.selection_frame.winfo_width()
-        selection_frame_height = self.selection_frame.winfo_height()
-
-        self.selection_label.place(x=selection_frame_width / 2, y=20, anchor='center')
-        self.add_button.place(x=frame_width / 2, y=frame_height - 20, anchor='center')
-
+        
         # Atualizar as labels com os registros
         self.update_selection_label()  # Adicione esta linha aqui
 
