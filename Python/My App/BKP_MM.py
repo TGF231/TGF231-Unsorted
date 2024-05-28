@@ -1,11 +1,11 @@
 import os
 import tkinter as tk
-from tkinter import *
 from tkinter import messagebox, filedialog
 from PIL import Image
 import customtkinter as ctk
 import configparser
-
+import subprocess
+import tqdm
 class LoginApp:
     def __init__(self, root):
         
@@ -22,7 +22,10 @@ class LoginApp:
         self.root.geometry(f'{app_w}x{app_h}+{int(x)}+{int(y)}') # Centralizar a janela
         self.root.resizable(False, False)  # Impedir redimensionamento manual
         self.labels = []  # Inicialização da lista de labels
-        self.config_file_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "registros.conf")  # Inicialização do caminho do arquivo de configuração
+        self.config_file_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "registros.cfg")  # Inicialização do caminho do arquivo de configuração
+        if not os.path.exists(self.config_file_path):
+            with open(self.config_file_path, 'w'):
+                pass
         
         # Definir o caminho das imagens
         script_dir = os.path.dirname(os.path.abspath(__file__))
@@ -33,31 +36,31 @@ class LoginApp:
         # Criar os widgets
         self.bg_image = ctk.CTkImage(Image.open(bg_image_path), size=(800, 600))
         self.background_label = ctk.CTkLabel(root, image=self.bg_image, text="")
-        self.title_label = ctk.CTkLabel(root, text_color="black", bg_color="white", text="BACKUP MAXIMUS", font=("Noto Sans", 40), width=400)
-        self.login_frame = ctk.CTkFrame(root, fg_color="gray", corner_radius=0, width=500, height=240, bg_color="transparent")
-        self.user_label = ctk.CTkLabel(self.login_frame, text="Usuário:", text_color="Black", font=("Noto Sans", 20))
-        self.user_entry = ctk.CTkEntry(self.login_frame, fg_color="white", text_color="black", width=200)
-        self.pass_label = ctk.CTkLabel(self.login_frame, text="Senha:", text_color="Black", font=("Noto Sans", 20))
-        self.pass_entry = ctk.CTkEntry(self.login_frame, show='*', fg_color="white", text_color="black", width=160)
+        self.title_label = ctk.CTkLabel(root, text_color="black", bg_color="white", text="Backup Maximus", font=("Noto Sans", 30), width=400)
+        self.login_frame = ctk.CTkFrame(root, fg_color="gray", corner_radius=0, width=500, height=400, bg_color="transparent")
+        self.user_label = ctk.CTkLabel(self.login_frame, text="Usuário", text_color="Black", font=("Noto Sans", 20))
+        self.user_entry = ctk.CTkEntry(self.login_frame, fg_color="white", text_color="black", width=255)
+        self.pass_label = ctk.CTkLabel(self.login_frame, text="Senha", text_color="Black", font=("Noto Sans", 20))
+        self.pass_entry = ctk.CTkEntry(self.login_frame, show='*', fg_color="white", text_color="black", width=210)
         self.eye_open_image = ctk.CTkImage(Image.open(eye_open_path), size=(20, 20))
         self.eye_closed_image = ctk.CTkImage(Image.open(eye_closed_path), size=(20, 20))
         self.show_pass_button = ctk.CTkButton(self.login_frame, image=self.eye_closed_image, text="", command=self.toggle_password, width=40)
-        self.login_button = ctk.CTkButton(self.login_frame, text="Continuar", command=self.login, width=200)
+        self.login_button = ctk.CTkButton(self.login_frame, text="Continuar", command=self.login, width=250)
         
         # Posicionar os widgets na tela
         self.background_label.place(relwidth=1, relheight=1)
-        self.title_label.place(x=200, y=100)
+        self.title_label.place(x=200, y=50)
         self.login_frame.place(x=400, y=300, anchor='center')
-        self.user_label.place(x=100, y=60)
-        self.user_entry.place(x=200, y=60)
-        self.pass_label.place(x=100, y=120)
-        self.pass_entry.place(x=200, y=120)
-        self.show_pass_button.place(x=360, y=120)
-        self.login_button.place(x=160, y=180)
+        self.user_label.place(x=130, y=60)
+        self.user_entry.place(x=130, y=120)
+        self.pass_label.place(x=130, y=180)
+        self.pass_entry.place(x=130, y=240)
+        self.show_pass_button.place(x=340, y=240)
+        self.login_button.place(x=130, y=300)
         
         self.user_entry.after(100, lambda: self.user_entry.focus_set()) # Focar no campo de usuário
-        self.user_entry.bind('<Return>', lambda event: self.pass_entry.focus()) # Mudar para o campo de senha ao pressionar Enter
-        self.pass_entry.bind('<Return>', lambda event: self.login()) # Realizar login ao pressionar Enter
+        self.user_entry.bind('<Return>', lambda _: self.pass_entry.focus()) # Mudar para o campo de senha ao pressionar Enter
+        self.pass_entry.bind('<Return>', lambda _: self.login()) # Realizar login ao pressionar Enter
         self.show_password = False # Inicializar a variável para mostrar/ocultar a senha
 
     def toggle_password(self): # Função para mostrar/ocultar a senha
@@ -73,14 +76,21 @@ class LoginApp:
         username = self.user_entry.get()
         password = self.pass_entry.get()
         if username == "123" and password == "123":
-            self.open_second_page()
+            self.background_label.destroy()
+            self.title_label.destroy()
+            self.login_frame.destroy()
+            self.user_label.destroy()
+            self.user_entry.destroy()
+            self.pass_label.destroy()
+            self.pass_entry.destroy()
+            self.show_pass_button.destroy()
+            self.login_button.destroy()
+            self.root.after(1000, self.open_second_page())
         else:
-            messagebox.showerror("Login", "Usuário ou senha incorretos!")
-    
+            messagebox.showerror("Login", "Usuário ou senha incorretos!") 
+        
     def open_second_page(self):
-        for widget in self.root.winfo_children(): # Limpar a janela principal
-            widget.destroy()
-
+        # Definir o caminho da imagem de fundo
         script_dir = os.path.dirname(os.path.abspath(__file__))
         bg_image_path = os.path.join(script_dir, "bgconfig.png")
         root_width = self.root.winfo_width()
@@ -91,14 +101,26 @@ class LoginApp:
         self.background_label = ctk.CTkLabel(self.root, image=self.bg_image, text="")
         self.title_label = ctk.CTkLabel(self.root, text_color="black", bg_color="white", text="GERENCIADOR DE BACKUP", font=("Noto Sans", 25))
         self.second_page_frame = ctk.CTkFrame(self.root, bg_color="white", fg_color="gray", width=500, height=400)
+        self.unidades_label = ctk.CTkLabel(self.second_page_frame, text="Unidades disponíveis:", text_color="black", font=("Noto Sans", 15))
+        self.unidades_combobox = ctk.CTkComboBox(self.second_page_frame, values=self.get_drives(), width=200)
+        self.registros_label = ctk.CTkLabel(self.second_page_frame, text="Registros:", text_color="black", font=("Noto Sans", 15))
+        self.registros_listbox = tk.Listbox(self.second_page_frame, width=42, height=7, font=("Noto Sans", 12), bg="gray", relief="flat")
+        self.add_button = ctk.CTkButton(self.second_page_frame, text="Adicionar", command=self.open_add_dialog, width=150)
+        self.remove_button = ctk.CTkButton(self.second_page_frame, text="Remover", command=self.remove_selection, width=150)
 
         # Carregar os widgets da segunda página
         self.title_label.place(x=root_width / 2, y=50, anchor='center')
         self.background_label.place(relwidth=1, relheight=1)
         self.second_page_frame.place(x=root_width / 2, y=root_height / 2, anchor='center')
+        self.unidades_label.place(x=60, y=20)
+        self.unidades_combobox.place(x=60, y=50)
+        self.registros_label.place(x=60, y=100)
+        self.registros_listbox.place(x=60, y=130)
+        self.add_button.place(x=60, y=340)
+        self.remove_button.place(x=292, y=340)
         
-        # Atualizar as labels com os registros
-        self.update_selection_label()
+        # Atualizar a listbox com os registros
+        self.load_records()
 
     def get_drives(self):
         if os.name == 'nt':  # Windows
@@ -126,39 +148,38 @@ class LoginApp:
         self.folder_radio = ctk.CTkRadioButton(self.add_dialog, text="Pasta", variable=self.selection_var, value="pasta", text_color="black")
         self.alias_radio = ctk.CTkRadioButton(self.add_dialog, text="Alias e Servidor", variable=self.selection_var, value="alias", text_color="black")
         self.alias_label = ctk.CTkLabel(self.add_dialog, text="Alias:", text_color="black")
-        self.alias_entry = ctk.CTkEntry(self.add_dialog, fg_color="white", text_color="black")  
+        self.alias_entry = ctk.CTkEntry(self.add_dialog, fg_color="white", text_color="black", width=200)  
         self.server_label = ctk.CTkLabel(self.add_dialog, text="Local do Servidor:", text_color="black")
-        self.server_entry = ctk.CTkEntry(self.add_dialog, fg_color="white", text_color="black")
-        self.add_confirm_button = ctk.CTkButton(self.add_dialog, text="Confirmar", command=self.add_selection)
+        self.server_entry = ctk.CTkEntry(self.add_dialog, fg_color="white", text_color="black", width=200)
+        self.add_confirm_button = ctk.CTkButton(self.add_dialog, text="Confirmar", command=self.add_selection, width=200)
         
-        self.file_select.place(x=0.1, y=0.02)
-        self.file_radio.place(x=0.1, y=0.15)
-        self.folder_radio.place(x=0.1, y=0.25)
-        self.alias_radio.place(x=0.1, y=0.35)
-        self.alias_label.place(x=0.1, y=0.45)
-        self.alias_entry.place(x=0.35, y=0.45, relwidth=0.5)
-        self.server_label.place(x=0.1, y=0.6)
-        self.server_entry.place(x=0.35, y=0.6, relwidth=0.5)
-        self.add_confirm_button.place(x=0.3, y=0.8, relwidth=0.4)
+        self.file_select.place(x=50, y=5)
+        self.file_radio.place(x=50, y=40)
+        self.folder_radio.place(x=50, y=70)
+        self.alias_radio.place(x=50, y=100)
+        self.alias_label.place(x=50, y=130)
+        self.alias_entry.place(x=200, y=130)
+        self.server_label.place(x=50, y=160)
+        self.server_entry.place(x=200, y=160)
+        self.add_confirm_button.place(x=150, y=200)
 
     def add_selection(self):
         selection = self.selection_var.get()
         if selection == "arquivo":
             file_path = filedialog.askopenfilename()
             if file_path:
-                self.add_record_to_file(f"Arquivo: {file_path}")  # Adiciona registro ao arquivo
-                self.update_selection_label()  # Atualiza a label com os registros
+                self.add_record_to_file(f"Arquivo: {file_path}")
         elif selection == "pasta":
             dir_path = filedialog.askdirectory()
             if dir_path:
-                self.add_record_to_file(f"Pasta: {dir_path}")  # Adiciona registro ao arquivo
-                self.update_selection_label()  # Atualiza a label com os registros
+                self.add_record_to_file(f"Pasta: {dir_path}")
         elif selection == "alias":
             alias = self.alias_entry.get().upper()
             server_location = self.server_entry.get().upper()
-            self.add_record_to_file(f"Alias: {alias} Servidor: {server_location}")  # Adiciona registro ao arquivo
-            self.update_selection_label()  # Atualiza a label com os registros
+            if alias and server_location:
+                self.add_record_to_file(f"Alias: {alias} Servidor: {server_location}")
         self.add_dialog.destroy()
+        self.load_records()
         
     def add_record_to_file(self, record):
         config = configparser.ConfigParser()
@@ -166,37 +187,81 @@ class LoginApp:
         section = 'Registros'
         if section not in config:
             config[section] = {}
-        # Adiciona o registro com uma chave única
         key = str(len(config[section]) + 1)
         config[section][key] = record
         with open(self.config_file_path, 'w') as configfile:
             config.write(configfile)
+        self.load_records()
             
-    def update_selection_label(self):
-        # Limpa todas as labels atuais
-        for widget in self.selection_frame.winfo_children():
-            widget.destroy()
-
-        # Carrega os registros do arquivo e cria uma label para cada um
+    def remove_selection(self):
+        selection = self.registros_listbox.curselection()
+        if selection:
+            index = selection[0]
+            self.remove_record_from_file(index)
+        self.load_records()
+            
+    def remove_record_from_file(self, index):
         config = configparser.ConfigParser()
         config.read(self.config_file_path)
         section = 'Registros'
         if section in config:
-            self.labels = []  # Reseta a lista de labels antes de adicionar novamente
-            for index, key in enumerate(config[section], start=1):  # Começa em 1
-                record_text = config[section][key]
-                record_label = ctk.CTkLabel(self.selection_frame, text=record_text, fg_color="white", bg_color="white", text_color="black", width=720, height=20)
-                record_label.place(x=20, y=(index-1) * 25)  # Ajuste para tamanho e posicionamento fixos
-                self.labels.append(record_label)
-                
+            keys = list(config[section].keys())
+            if index < len(keys):
+                del config[section][keys[index]]
+                # Reordenar os índices no arquivo de configuração
+                new_section = {}
+                for i, key in enumerate(config[section]):
+                    new_section[str(i + 1)] = config[section][key]
+                config[section] = new_section
+                with open(self.config_file_path, 'w') as configfile:
+                    config.write(configfile)
+        self.load_records()
+                    
     def load_records(self):
+        self.registros_listbox.delete(0, tk.END)
         config = configparser.ConfigParser()
         config.read(self.config_file_path)
-        section = 'Registros'
-        if section in config:
-            for key in config[section]:
-                self.labels.append(config[section][key])
+        if 'Registros' in config:
+            for key in sorted(config['Registros'], key=int):
+                self.registros_listbox.insert(tk.END, config['Registros'][key])
                 
+    def alias_server(self):
+        config = configparser.ConfigParser()
+        config.read(self.config_file_path)
+        if 'Registros' in config:
+            for key in config['Registros']:
+                record = config['Registros'][key]
+                # Extract alias and server from the record
+                alias, server = record.split(',')
+                # Do something with the alias and server
+                print(f"Alias: {alias}, Server: {server}")
+        
+
+    def backup_database(db_path, backup_path):
+        process = subprocess.Popen(['gbak', '-b', db_path, backup_path, '-user', SYSDBA, '-pass', masterkey], shell=False, stdout=subprocess.PIPE, stderr=subprocess.PIPE) # type: ignore
+        
+        # Criar uma barra de progresso
+        progress_bar = tqdm(total=100, desc='Backup Progress', unit='%', dynamic_ncols=True)
+        
+        while process.poll() is None:
+            output = process.stdout.readline().decode().strip()
+            if output:
+                # Checar se a saída contém o progresso
+                if 'Progress:' in output:
+                    progress = int(output.split(':')[1].strip().split('%')[0])
+                    progress_bar.update(progress - progress_bar.n)
+        
+        # Fechar a barra de progresso
+        progress_bar.close()
+
+        
+        # Checar se houve erros
+        error = process.stderr.read().decode().strip()
+        if error:
+            print(f'Error: {error}')
+        else:
+            print('Backup do banco de dados concluído com sucesso!')
+            
 
 if __name__ == "__main__":
     root = ctk.CTk()
