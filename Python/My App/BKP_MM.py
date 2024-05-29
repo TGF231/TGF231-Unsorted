@@ -130,38 +130,51 @@ class LoginApp:
         return drives
 
     def open_add_dialog(self):
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        file_image_path = os.path.join(script_dir, "file.png")
+        
         # Criar uma nova janela para adicionar seleção
         self.add_dialog = ctk.CTkToplevel(self.root, fg_color="white")
         self.add_dialog.title("Adicionar")
         self.add_dialog.geometry("500x250")
+        self.add_dialog.resizable(False, False)
 
         # Posicionar a janela no topo
         self.add_dialog.lift()
         self.add_dialog.attributes('-topmost', True)
+        self.add_dialog.grab_set()
         self.add_dialog.after_idle(self.add_dialog.attributes, '-topmost', False)
         
         # Adicionar widgets à janela
-        # Adcionar variável de seleção
         self.selection_var = tk.StringVar(value="arquivo")
         self.file_select = ctk.CTkLabel(self.add_dialog, text="Selecione o que deseja adicionar ao backup:", text_color="black")
         self.file_radio = ctk.CTkRadioButton(self.add_dialog, text="Arquivo", variable=self.selection_var, value="arquivo", text_color="black")
         self.folder_radio = ctk.CTkRadioButton(self.add_dialog, text="Pasta", variable=self.selection_var, value="pasta", text_color="black")
-        self.alias_radio = ctk.CTkRadioButton(self.add_dialog, text="Alias e Servidor", variable=self.selection_var, value="alias", text_color="black")
+        self.alias_radio = ctk.CTkRadioButton(self.add_dialog, text="Alias e Host", variable=self.selection_var, value="alias", text_color="black")
+        self.server_label = ctk.CTkLabel(self.add_dialog, text="Host:", text_color="black")
+        self.server_entry = ctk.CTkEntry(self.add_dialog, fg_color="white", text_color="black", width=350)
         self.alias_label = ctk.CTkLabel(self.add_dialog, text="Alias:", text_color="black")
-        self.alias_entry = ctk.CTkEntry(self.add_dialog, fg_color="white", text_color="black", width=200)  
-        self.server_label = ctk.CTkLabel(self.add_dialog, text="Local do Servidor:", text_color="black")
-        self.server_entry = ctk.CTkEntry(self.add_dialog, fg_color="white", text_color="black", width=200)
+        self.alias_entry = ctk.CTkEntry(self.add_dialog, fg_color="white", text_color="black", width=320)
+        self.file_image = ctk.CTkImage(Image.open(file_image_path), size=(20, 20))  
         self.add_confirm_button = ctk.CTkButton(self.add_dialog, text="Confirmar", command=self.add_selection, width=200)
+        self.path_button = ctk.CTkButton(self.add_dialog, text="", image=self.file_image, command=lambda: self.select_path(self.alias_entry.get().upper()), width=30)
         
         self.file_select.place(x=50, y=5)
         self.file_radio.place(x=50, y=40)
         self.folder_radio.place(x=50, y=70)
         self.alias_radio.place(x=50, y=100)
-        self.alias_label.place(x=50, y=130)
-        self.alias_entry.place(x=200, y=130)
-        self.server_label.place(x=50, y=160)
-        self.server_entry.place(x=200, y=160)
+        self.server_label.place(x=50, y=130)
+        self.server_entry.place(x=100, y=130)
+        self.alias_label.place(x=50, y=160)
+        self.alias_entry.place(x=100, y=160)
         self.add_confirm_button.place(x=150, y=200)
+        self.path_button.place(x=420, y=160)
+
+    def select_path(self, entry):
+        path = filedialog.askopenfilename()
+        if path:
+            self.alias_entry.delete(0, tk.END)
+            self.alias_entry.insert(tk.END, path)
 
     def add_selection(self):
         selection = self.selection_var.get()
@@ -175,9 +188,9 @@ class LoginApp:
                 self.add_record_to_file(f"Pasta: {dir_path}")
         elif selection == "alias":
             alias = self.alias_entry.get().upper()
-            server_location = self.server_entry.get().upper()
-            if alias and server_location:
-                self.add_record_to_file(f"Alias: {alias} Servidor: {server_location}")
+            host_location = self.server_entry.get().upper()
+            if alias and host_location:
+                self.add_record_to_file(f"Alias: {alias} Host: {host_location}")
         self.add_dialog.destroy()
         self.load_records()
         
@@ -225,45 +238,21 @@ class LoginApp:
             for key in sorted(config['Registros'], key=int):
                 self.registros_listbox.insert(tk.END, config['Registros'][key])
                 
-    def alias_server(self):
+    def backup(self):
         config = configparser.ConfigParser()
         config.read(self.config_file_path)
+        # Read the alias and Host from the file and print the output
         if 'Registros' in config:
-            for key in config['Registros']:
-                record = config['Registros'][key]
-                # Extract alias and server from the record
-                alias, server = record.split(',')
-                # Do something with the alias and server
-                print(f"Alias: {alias}, Server: {server}")
-        
-
-    def backup_database(db_path, backup_path):
-        process = subprocess.Popen(['gbak', '-b', db_path, backup_path, '-user', SYSDBA, '-pass', masterkey], shell=False, stdout=subprocess.PIPE, stderr=subprocess.PIPE) # type: ignore
-        
-        # Criar uma barra de progresso
-        progress_bar = tqdm(total=100, desc='Backup Progress', unit='%', dynamic_ncols=True)
-        
-        while process.poll() is None:
-            output = process.stdout.readline().decode().strip()
-            if output:
-                # Checar se a saída contém o progresso
-                if 'Progress:' in output:
-                    progress = int(output.split(':')[1].strip().split('%')[0])
-                    progress_bar.update(progress - progress_bar.n)
-        
-        # Fechar a barra de progresso
-        progress_bar.close()
-
-        
-        # Checar se houve erros
-        error = process.stderr.read().decode().strip()
-        if error:
-            print(f'Error: {error}')
-        else:
-            print('Backup do banco de dados concluído com sucesso!')
-            
+            for key, value in config['Registros'].items():
+                parts = value.split('Alias:')
+                if len(parts) > 1:
+                    alias = parts[1].split('Host:')[0].strip()
+                    Host = parts[1].split('Host:')[1].strip() if len(parts[1].split('Host:')) > 1 else ''
+                    print(f"{alias} {Host}")
+    
 
 if __name__ == "__main__":
     root = ctk.CTk()
     app = LoginApp(root)
+    app.backup()
     root.mainloop()
