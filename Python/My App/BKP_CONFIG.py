@@ -4,8 +4,19 @@ from tkinter import messagebox, filedialog
 from PIL import Image
 import customtkinter as ctk
 import configparser
+from tkinter import ttk
 import subprocess
-import tqdm
+import winshell
+import pyshortcuts
+from pyshortcuts import shortcut
+
+script_dir = os.path.dirname(os.path.abspath(__file__))
+bg1_image_path = os.path.join(script_dir, "bglogin.png")
+bg2_image_path = os.path.join(script_dir, "bgconfig.png")
+eye_open_path = os.path.join(script_dir, "open.png")
+eye_closed_path = os.path.join(script_dir, "closed.png")
+file_image_path = os.path.join(script_dir, "file.png")
+
 class LoginApp:
     def __init__(self, root):
         
@@ -28,15 +39,11 @@ class LoginApp:
                 pass
         
         # Definir o caminho das imagens
-        script_dir = os.path.dirname(os.path.abspath(__file__))
-        bg_image_path = os.path.join(script_dir, "bglogin.png")
-        eye_open_path = os.path.join(script_dir, "open.png")
-        eye_closed_path = os.path.join(script_dir, "closed.png")
         
         # Criar os widgets
-        self.bg_image = ctk.CTkImage(Image.open(bg_image_path), size=(800, 600))
-        self.background_label = ctk.CTkLabel(root, image=self.bg_image, text="")
-        self.title_label = ctk.CTkLabel(root, text_color="black", bg_color="white", text="Backup Maximus", font=("Noto Sans", 30), width=400)
+        self.bg1_image = ctk.CTkImage(Image.open(bg1_image_path), size=(800, 600))
+        self.background_label1 = ctk.CTkLabel(root, image=self.bg1_image, text="")
+        self.title_label1 = ctk.CTkLabel(root, text_color="black", bg_color="white", text="Backup Maximus", font=("Noto Sans", 30), width=400)
         self.login_frame = ctk.CTkFrame(root, fg_color="gray", corner_radius=0, width=500, height=400, bg_color="transparent")
         self.user_label = ctk.CTkLabel(self.login_frame, text="Usuário", text_color="Black", font=("Noto Sans", 20))
         self.user_entry = ctk.CTkEntry(self.login_frame, fg_color="white", text_color="black", width=255)
@@ -48,8 +55,8 @@ class LoginApp:
         self.login_button = ctk.CTkButton(self.login_frame, text="Continuar", command=self.login, width=250)
         
         # Posicionar os widgets na tela
-        self.background_label.place(relwidth=1, relheight=1)
-        self.title_label.place(x=200, y=50)
+        self.background_label1.place(relwidth=1, relheight=1)
+        self.title_label1.place(x=200, y=50)
         self.login_frame.place(x=400, y=300, anchor='center')
         self.user_label.place(x=130, y=60)
         self.user_entry.place(x=130, y=120)
@@ -76,8 +83,8 @@ class LoginApp:
         username = self.user_entry.get()
         password = self.pass_entry.get()
         if username == "123" and password == "123":
-            self.background_label.destroy()
-            self.title_label.destroy()
+            self.background_label1.destroy()
+            self.title_label1.destroy()
             self.login_frame.destroy()
             self.user_label.destroy()
             self.user_entry.destroy()
@@ -85,21 +92,18 @@ class LoginApp:
             self.pass_entry.destroy()
             self.show_pass_button.destroy()
             self.login_button.destroy()
-            self.root.after(1000, self.open_second_page())
+            self.root.after(500, self.open_second_page())
         else:
             messagebox.showerror("Login", "Usuário ou senha incorretos!") 
         
     def open_second_page(self):
-        # Definir o caminho da imagem de fundo
-        script_dir = os.path.dirname(os.path.abspath(__file__))
-        bg_image_path = os.path.join(script_dir, "bgconfig.png")
         root_width = self.root.winfo_width()
         root_height = self.root.winfo_height()
 
         # Criar os widgets
-        self.bg_image = ctk.CTkImage(Image.open(bg_image_path), size=(800, 600))
-        self.background_label = ctk.CTkLabel(self.root, image=self.bg_image, text="")
-        self.title_label = ctk.CTkLabel(self.root, text_color="black", bg_color="white", text="GERENCIADOR DE BACKUP", font=("Noto Sans", 25))
+        self.bg2_image = ctk.CTkImage(Image.open(bg2_image_path), size=(800, 600))
+        self.background_label2 = ctk.CTkLabel(self.root, image=self.bg2_image, text="")
+        self.title_label2 = ctk.CTkLabel(self.root, text_color="black", bg_color="white", text="GERENCIADOR DE BACKUP", font=("Noto Sans", 25))
         self.second_page_frame = ctk.CTkFrame(self.root, bg_color="white", fg_color="gray", width=500, height=400)
         self.unidades_label = ctk.CTkLabel(self.second_page_frame, text="Unidades disponíveis:", text_color="black", font=("Noto Sans", 15))
         self.unidades_combobox = ctk.CTkComboBox(self.second_page_frame, values=self.get_drives(), width=200)
@@ -109,8 +113,8 @@ class LoginApp:
         self.remove_button = ctk.CTkButton(self.second_page_frame, text="Remover", command=self.remove_selection, width=150)
 
         # Carregar os widgets da segunda página
-        self.title_label.place(x=root_width / 2, y=50, anchor='center')
-        self.background_label.place(relwidth=1, relheight=1)
+        self.background_label2.place(relwidth=1, relheight=1)
+        self.title_label2.place(x=root_width / 2, y=50, anchor='center')
         self.second_page_frame.place(x=root_width / 2, y=root_height / 2, anchor='center')
         self.unidades_label.place(x=60, y=20)
         self.unidades_combobox.place(x=60, y=50)
@@ -130,9 +134,6 @@ class LoginApp:
         return drives
 
     def open_add_dialog(self):
-        script_dir = os.path.dirname(os.path.abspath(__file__))
-        file_image_path = os.path.join(script_dir, "file.png")
-        
         # Criar uma nova janela para adicionar seleção
         self.add_dialog = ctk.CTkToplevel(self.root, fg_color="white")
         self.add_dialog.title("Adicionar")
@@ -238,21 +239,27 @@ class LoginApp:
             for key in sorted(config['Registros'], key=int):
                 self.registros_listbox.insert(tk.END, config['Registros'][key])
                 
-    def backup(self):
-        config = configparser.ConfigParser()
-        config.read(self.config_file_path)
-        # Read the alias and Host from the file and print the output
-        if 'Registros' in config:
-            for key, value in config['Registros'].items():
-                parts = value.split('Alias:')
-                if len(parts) > 1:
-                    alias = parts[1].split('Host:')[0].strip()
-                    Host = parts[1].split('Host:')[1].strip() if len(parts[1].split('Host:')) > 1 else ''
-                    print(f"{alias} {Host}")
+    # def backup(self):
+    #     config = configparser.ConfigParser()
+    #     config.read(self.config_file_path)
+    #     # Read the alias and Host from the file and print the output
+    #     if 'Registros' in config:
+    #         for key, value in config['Registros'].items():
+    #             parts = value.split('Alias:')
+    #             if len(parts) > 1:
+    #                 alias = parts[1].split('Host:')[0].strip()
+    #                 Host = parts[1].split('Host:')[1].strip() if len(parts[1].split('Host:')) > 1 and parts[1].split('Host:')[1].strip() != 'LOCALHOST' else ''
+    #                 Host = f"{Host} || :" if Host else ''
+    #                 print(f"{alias} {Host}")
+    #                 username = "SYSDBA"
+    #                 password = "masterkey"
+    #                 backup_file_path = r"C:\Users\thiag\Documents\BKP.fbk"
+    #                 command = r'"C:\Program Files\Firebird\Firebird_2_5\bin\gbak.exe" -b -user {username} -password {password} {Host}"{alias}" {backup_file_path}'.format(username=username, password=password, Host=Host, alias=alias, backup_file_path=backup_file_path)
+    #                 subprocess.run(command, shell=True)
     
 
 if __name__ == "__main__":
     root = ctk.CTk()
     app = LoginApp(root)
-    app.backup()
+    # app.backup()
     root.mainloop()
