@@ -103,7 +103,7 @@ class LoginApp:
             self.pass_entry.destroy()
             self.show_pass_button.destroy()
             self.login_button.destroy()
-            self.root.after(500, self.open_second_page())
+            self.root.after(200, self.open_second_page())
         else:
             messagebox.showerror("Login", "Usuário ou senha incorretos!")
 
