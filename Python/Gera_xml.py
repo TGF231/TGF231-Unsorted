@@ -1,29 +1,35 @@
-import os
 import re
+import os
 
-# Obter o diretório do script
-script_dir = os.path.dirname(os.path.abspath(__file__))
+def split_xml(file_name):
+    # Obter o caminho absoluto do diretório onde o script está localizado
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    file_path = os.path.join(script_dir, file_name)
+    
+    # Criar a pasta de saída se não existir
+    output_dir = os.path.join(script_dir, 'output')
+    os.makedirs(output_dir, exist_ok=True)
 
-# Nome do arquivo de texto
-txt_file = os.path.join(script_dir, '003.txt')
+    # Abrir e ler o arquivo de texto
+    with open(file_path, 'r', encoding='utf-8') as file:
+        content = file.read()
 
-# Criar diretório de saída se não existir
-output_dir = os.path.join(script_dir, 'output_xml_003')
-os.makedirs(output_dir, exist_ok=True)
+    # Regex para encontrar blocos de XML
+    xml_blocks = re.findall(r'(<nfeProc versao="4\.00" xmlns="http://www.portalfiscal.inf.br/nfe">.*?</nfeProc>)', content, re.DOTALL)
 
-# Abrir o arquivo e iterar sobre as linhas
-with open(txt_file, 'r') as file:
-    for line_num, line in enumerate(file, start=1):
-        # Encontrar o texto entre <chNFe> e </chNFe>
-        match = re.search(r'<chNFe>(.*?)</chNFe>', line)
-        if match:
-            file_name = match.group(1) + '-nfe.xml'
+    # Regex para extrair o valor de <chNFe>
+    chnfe_pattern = re.compile(r'<chNFe>(.*?)</chNFe>')
 
-            # Escrever o conteúdo no arquivo XML
-            xml_file = os.path.join(output_dir, file_name)
-            with open(xml_file, 'w') as xml:
-                xml.write(line)
+    for block in xml_blocks:
+        chnfe_match = chnfe_pattern.search(block)
+        if chnfe_match:
+            chnfe = chnfe_match.group(1)
+            file_name = f"{chnfe}.xml"
+            file_output_path = os.path.join(output_dir, file_name)
+            with open(file_output_path, 'w', encoding='utf-8') as xml_file:
+                xml_file.write(block)
+            print(f"Arquivo {file_name} salvo com sucesso.")
 
-            print(f"Arquivo XML gerado para a linha {line_num}: {xml_file}")
-        else:
-            print(f"Não foi possível encontrar o padrão <chNFe> na linha {line_num}. Ignorando esta linha.")
+# Nome do arquivo de texto contendo os XMLs
+file_name = 'TESTE.txt'
+split_xml(file_name)

@@ -3,7 +3,10 @@ CREATE OR ALTER PROCEDURE GERAR_NFCE_COMPL_ORCAMENTO (
     OPERACOES_ID INTEIRO
 )
 AS
-DECLARE variable OPERACOES_ID integer;
+DECLARE variable CONT_OPERACOES integer;
+DECLARE variable ORCAMENTO_DATA date;
+DECLARE variable ORCAMENTO_HORA time;
+DECLARE variable ORCAMENTO_VALIDADE date;
 DECLARE variable CLIENTES_ID integer;
 DECLARE variable VENDEDORES_ID integer;
 DECLARE variable ORCAMENTO_DESCONTO numeric;
@@ -92,8 +95,8 @@ BEGIN
             CURRENT_DATE,
             CURRENT_TIME,
             DATEADD(DAY, 30, CURRENT_DATE),
-            S.SAIDA_CLIENTES_ID,
-            S.SAIDA_VENDEDORES_ID,
+            S.CLIENTES_ID,
+            S.VENDEDORES_ID,
             NULL,
             NULL,
             NULL,
@@ -139,7 +142,7 @@ BEGIN
             S.VTICMSUFDEST,
             S.VTICMSUFREMET,
             S.MEIOSPAGAMENTOS_ID,
-            S.TABELAS_PRECOS_ID,
+            1,
             S.PLANOCONTAS_ID,
             S.CONTASCORRENTES_ID,
             S.CENTROCUSTOS_ID,
@@ -353,9 +356,9 @@ BEGIN
             )
         VALUES (
                 :OPERACOES_ID,
-                'CURRENT_DATE',
-                'CURRENT_TIME',
-                'DATEADD(DAY, 30, CURRENT_DATE)',
+                :ORCAMENTO_DATA,
+                :ORCAMENTO_HORA,
+                :ORCAMENTO_VALIDADE,
                 :CLIENTES_ID,
                 :VENDEDORES_ID,
                 :ORCAMENTO_DESCONTO,
@@ -377,7 +380,7 @@ BEGIN
                 :ORCAMENTO_PESO_BRUTO,
                 :ORCAMENTO_PESO_LIQUIDO,
                 :ORCAMENTO_OBSERVACOES,
-                NULL,
+                :,
                 NULL,
                 'CURRENT_DATE AND CURRENT_TIME',
                 NULL,
@@ -441,3 +444,5 @@ BEGIN
                 :BC_ICMS_QUANT_RET,
                 :VL_ICMS_MONO_RET
             );
+    END
+END
