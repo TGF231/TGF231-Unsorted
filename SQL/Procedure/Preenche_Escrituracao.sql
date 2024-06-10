@@ -1,0 +1,66 @@
+CREATE OR ALTER PROCEDURE PREENCHE_ESCRITURACAO (DATA_INICIAL DATE, DATA_FINAL DATE) 
+AS
+DECLARE VARIABLE SAIDAS_ID INTEGER;
+DECLARE VARIABLE SAIDA_VALOR_BCICMS NUMERIC(15, 2);
+DECLARE VARIABLE SAIDA_VALOR_ICMS NUMERIC(15, 2);
+DECLARE VARIABLE OBSERV_LANC_FISCAL_ID INTEGER;
+BEGIN 
+    FOR SELECT 
+        SAIDAS_ID,
+        SAIDA_VALOR_BCICMS,
+        SAIDA_VALOR_ICMS
+    FROM 
+        SAIDAS
+    WHERE 
+        OPERACOES_ID = '18'
+    AND 
+        SAIDA_DATA_EMISSAO BETWEEN :DATA_INICIAL AND :DATA_FINAL 
+    INTO 
+        :SAIDAS_ID,
+        :SAIDA_VALOR_BCICMS,
+        :SAIDA_VALOR_ICMS
+
+    DO 
+    BEGIN -- Verifica se já existe registro em OBSERV_LANCAMENTOS_FISCAIS com OBSERVACAO_FISCAL_ID = '1'
+        SELECT 
+            COUNT(*)
+        FROM 
+            OBSERV_LANCAMENTOS_FISCAIS
+        WHERE 
+            OBSERVACAO_FISCAL_ID = '1'
+        AND 
+            SAIDA_ID = :SAIDAS_ID 
+        INTO 
+            :RECORD_EXISTS;
+        IF 
+            (:RECORD_EXISTS = 0) 
+        THEN 
+            BEGIN
+            INSERT INTO 
+                OBSERV_LANCAMENTOS_FISCAIS (OBSERVACAO_FISCAL_ID, SAIDA_ID)
+            VALUES 
+                ('1', :SAIDAS_ID)
+                RETURNING ID 
+                INTO 
+                    :OBSERV_LANC_FISCAL_ID;
+            INSERT INTO 
+                AJUSTE_LANCAMENTO_FISCAL (
+                    CODIGO_AJUSTE,
+                    VL_BC_ICMS,
+                    ALIQ_ICMS,
+                    VL_ICMS,
+                    OBS_LANC_FISCAL_ID
+                    )
+VALUES (
+        '626',
+        :SAIDA_VALOR_BCICMS,
+        '18',
+        :SAIDA_VALOR_ICMS,
+        :OBSERV_LANC_FISCAL_ID
+    );
+UPDATE SAIDAS
+SET OBSERVACAOC190_ID = '1'
+WHERE SAIDA_DATA_EMISSAO BETWEEN :DATA_INICIAL AND :DATA_FINAL;
+END
+END
+END

@@ -41,14 +41,14 @@ rows = list(zip(*[results[label] for label in labels_to_find]))
 # Passo 4: Exportar os resultados para um arquivo Excel usando openpyxl
 wb = Workbook()
 ws = wb.active
-ws.title = "Resultados"
+ws.title = "Resultados" # type: ignore
 
 # Escrever os cabeçalhos
-ws.append(labels_to_find)
+ws.append(labels_to_find) # type: ignore
 
 # Escrever os resultados
 for row in rows:
-    ws.append(row)
+    ws.append(row) # type: ignore
 
 # Salvar o arquivo Excel no mesmo diretório do script
 output_file = os.path.join(script_dir, 'resultado_icms_st.xlsx')
