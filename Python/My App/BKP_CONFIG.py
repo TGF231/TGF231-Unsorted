@@ -185,7 +185,7 @@ class LoginApp:
         # Adicionar widgets à janela
         self.file_image = ctk.CTkImage(Image.open(file_image_path), size=(20, 20))
         self.file_select = ctk.CTkLabel(self.add_dialog, text="Adicione um caminho de pasta, arquivo ou\nalias do banco de dados ao backup", text_color="black", font=self.font2)
-        self.file_folder_label = ctk.CTkLabel(self.add_dialog, text="Arquivo\nou\nPasta:", text_color="black", font=self.font2)
+        self.file_folder_label = ctk.CTkLabel(self.add_dialog, text="File\nFolder:", text_color="black", font=self.font2)
         self.file_folder_entry = ctk.CTkEntry(self.add_dialog, fg_color="white", text_color="black", width=310, font=self.font4)
         self.file_path_button = ctk.CTkButton(self.add_dialog, text="", image=self.file_image, command=lambda: self.select_path('file'), width=30)
         self.host_label = ctk.CTkLabel(self.add_dialog, text="Host:", text_color="black", font=self.font2)
@@ -196,15 +196,15 @@ class LoginApp:
         self.add_confirm_button = ctk.CTkButton(self.add_dialog, text="Confirmar", command=self.add_selection, width=200)
 
         self.file_select.place(x=30, y=5)
-        self.file_folder_label.place(x=40, y=50)
-        self.file_folder_entry.place(x=100, y=60)
-        self.file_path_button.place(x=414, y=60)
-        self.host_label.place(x=50, y=130)
-        self.host_entry.place(x=100, y=130)
-        self.alias_label.place(x=50, y=160)
-        self.alias_entry.place(x=100, y=160)
-        self.alias_path_button.place(x=414, y=160)
-        self.add_confirm_button.place(x=150, y=200)
+        self.file_folder_label.place(x=40, y=80)
+        self.file_folder_entry.place(x=100, y=90)
+        self.file_path_button.place(x=414, y=90)
+        self.host_label.place(x=50, y=150)
+        self.host_entry.place(x=100, y=150)
+        self.alias_label.place(x=50, y=180)
+        self.alias_entry.place(x=100, y=180)
+        self.alias_path_button.place(x=414, y=180)
+        self.add_confirm_button.place(x=150, y=240)
 
     def select_path(self, field):
         path = filedialog.askopenfilename()
