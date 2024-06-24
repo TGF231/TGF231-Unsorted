@@ -1,59 +1,74 @@
 import fdb
 from lxml import etree
+import xmlschema
 
 
 def connect_to_firebird(database_path):
     return fdb.connect(dsn=database_path, user='sysdba', password='masterkey')
 
 
-def get_empresa_data(cursor):
-    query = "SELECT * FROM EMPRESA WHERE EMPRESA_ID = 1"  # Exemplo de consulta para empresa específica
+def get_data(cursor, query):
     cursor.execute(query)
     return cursor.fetchone()
 
 
-def get_pessoa_data(cursor, pessoas_id):
-    query = f"SELECT * FROM PESSOAS WHERE PESSOAS_ID = {pessoas_id}" # type: ignore
-    cursor.execute(query)
-    return cursor.fetchone()
-
-
-def get_saida_data(cursor, saida_nota_fiscal):
-    query = f"SELECT * FROM SAIDAS WHERE SAIDA_NOTA_FISAL = {saida_nota_fiscal}" # type: ignore
-    cursor.execute(query)
-    return cursor.fetchone()
-
-
-def get_saidas_itens_data(cursor, saidas_id):
-    query = f"SELECT * FROM SAIDASITENS WHERE SAIDAS_ID = {saidas_id}" # type: ignore
+def get_multiple_data(cursor, query):
     cursor.execute(query)
     return cursor.fetchall()
 
 
-def create_nfe_xml(empresa_data, emitente_data, destinatario_data, saida_data, saidas_itens_data):
-    # Aqui você deve implementar a lógica para criar a estrutura XML da NF-e com base nos dados fornecidos
-    # A implementação específica depende da estrutura do XML que você precisa gerar
-    # Exemplo básico:
-    root = etree.Element("NFe") # type: ignore
-    empresa_element = etree.SubElement(root, "Empresa") # type: ignore
-    emitente_element = etree.SubElement(root, "Emitente") # type: ignore
-    destinatario_element = etree.SubElement(root, "Destinatario") # type: ignore
-    saida_element = etree.SubElement(root, "Saida") # type: ignore
-    # Adicione mais subelementos conforme necessário
+def interpret_xsd(xsd_file_path):
+    schema = xmlschema.XMLSchema(xsd_file_path)
+    return schema
+
+
+def generate_example_xml(schema):
+    example_xml = schema.to_etree()
+    return etree.ElementTree(example_xml)
+
+
+def create_nfe_xml(schema, cursor, tag_to_query_map):
+    root = schema.to_etree()
+    infNFe = root.find(".//{http://www.portalfiscal.inf.br/nfe}infNFe")
+
+    for tag, query in tag_to_query_map.items():
+        elements = infNFe.findall(f".//{tag}")
+        for element in elements:
+            if query.get("multiple"):
+                data = get_multiple_data(cursor, query["sql"])
+                for item in data:
+                    sub_element = etree.SubElement(element, query["sub_element"])
+                    for col_name, value in zip(query["columns"], item):
+                        etree.SubElement(sub_element, col_name).text = str(value)
+            else:
+                data = get_data(cursor, query["sql"])
+                if data:
+                    for col_name, value in zip(query["columns"], data):
+                        etree.SubElement(element, col_name).text = str(value)
 
     return etree.ElementTree(root)
 
 
 def validate_xml(xml_file_path, xsd_file_path):
-    xmlschema_doc = etree.parse(xsd_file_path) # type: ignore
+    xmlschema_doc = etree.parse(xsd_file_path)
     xmlschema = etree.XMLSchema(xmlschema_doc)
-    xml_doc = etree.parse(xml_file_path) # type: ignore
+    xml_doc = etree.parse(xml_file_path)
     xmlschema.assertValid(xml_doc)
 
 
 def main():
     database_path = input("Digite o caminho do banco de dados Firebird: ")
     saida_documento_fiscal = input("Digite o número do documento fiscal (saída) que deseja reconstruir: ")
+    xsd_file_path = "leiauteNFe_v4.00.xsd"  # Substituir pelo caminho correto do seu arquivo XSD
+
+    # Definir o mapeamento de tags para tabelas/consultas
+    tag_to_query_map = {
+        "ide": {
+            "sql": f"SELECT * FROM NFCE_IDE WHERE NFES.NF = {saida_documento_fiscal}",
+            "columns": ["cUF", "cNF", "natOp", "mod", "serie", "nNF", "dhEmi", "dhSaiEnt", "tpNF", "idDest", "cMunFG", "tpImp", "tpEmis", "cDV", "tpAmb", "finNFe", "indFinal", "indPres", "procEmi", "verProc", "dhCont", "xJust"],
+        },
+        }
+        # Adicione mais mapeamentos conforme necessário
 
     conn = None
     cursor = None
@@ -62,25 +77,19 @@ def main():
         conn = connect_to_firebird(database_path)
         cursor = conn.cursor()
 
-        empresa_data = get_empresa_data(cursor)
-        if empresa_data:
-            emitente_data = get_pessoa_data(cursor, empresa_data[1])  # Ajuste para acessar pelo índice correto
-        else:
-            raise ValueError("Empresa não encontrada ou não há dados associados.")
+        schema = interpret_xsd(xsd_file_path)
 
-        saida_data = get_saida_data(cursor, saida_documento_fiscal)
-        if saida_data:
-            destinatario_data = get_pessoa_data(cursor, saida_data[14])  # Ajuste para acessar pelo índice correto
-            saidas_itens_data = get_saidas_itens_data(cursor, saida_data[0])  # Ajuste para acessar pelo índice correto
-        else:
-            raise ValueError(f"Saída com documento fiscal {saida_documento_fiscal} não encontrada.")
+        # Para verificar a estrutura do XSD e gerar um XML de exemplo
+        example_xml_tree = generate_example_xml(schema)
+        example_xml_tree.write("example_NFe.xml", encoding="UTF-8", xml_declaration=True, pretty_print=True)
+        print("Exemplo de XML gerado com sucesso: example_NFe.xml")
 
-        xml_tree = create_nfe_xml(empresa_data, emitente_data, destinatario_data, saida_data, saidas_itens_data)
+        # Gerar o XML da NFe com base nos dados e mapeamento
+        xml_tree = create_nfe_xml(schema, cursor, tag_to_query_map)
         xml_file_path = f"NFe_{saida_documento_fiscal}.xml"
-        xml_tree.write(xml_file_path, encoding="UTF-8", xml_declaration=True)
+        xml_tree.write(xml_file_path, encoding="UTF-8", xml_declaration=True, pretty_print=True)
 
         # Validar XML gerado com o schema XSD
-        xsd_file_path = "leiauteNFe_v4.00.xsd"  # Substituir pelo caminho correto do seu arquivo XSD
         validate_xml(xml_file_path, xsd_file_path)
 
         print(f"Arquivo XML gerado com sucesso: {xml_file_path}")
@@ -92,13 +101,13 @@ def main():
         try:
             if cursor:
                 cursor.close()
-        except fdb.fbcore.DatabaseError as e: # type: ignore
+        except fdb.fbcore.DatabaseError as e:
             print(f"Erro ao fechar cursor: {e}")
         
         try:
             if conn:
                 conn.close()
-        except fdb.fbcore.DatabaseError as e: # type: ignore
+        except fdb.fbcore.DatabaseError as e:
             print(f"Erro ao fechar conexão: {e}")
 
 
