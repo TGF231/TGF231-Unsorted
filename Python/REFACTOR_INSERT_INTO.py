@@ -4,17 +4,31 @@ import os
 from datetime import datetime
 
 def read_file(filename):
-    with open(filename, 'r') as file:
+    with open(filename, 'r', encoding='utf-8') as file:
         return file.read()
 
 def extract_insert_data(sql_text):
-    pattern = re.compile(r"INSERT INTO SAIDAS \((.*?)\) VALUES \((.*?)\);", re.DOTALL)
+    # Ajuste no regex para permitir espaços e quebras de linha entre colunas e valores
+    pattern = re.compile(r"INSERT INTO SAIDAS\s*\((.*?)\)\s*VALUES\s*\((.*?)\);", re.DOTALL | re.IGNORECASE)
     matches = pattern.findall(sql_text)
+    
+    if not matches:
+        print("Nenhuma correspondência encontrada pelo regex.")
+    else:
+        print(f"{len(matches)} correspondências encontradas pelo regex.")
     
     data = []
     for match in matches:
         columns = [col.strip() for col in match[0].split(',')]
         values = [val.strip().strip("'") for val in match[1].split(',')]
+        
+        # Verificação adicional para garantir que os campos e valores estão sendo lidos corretamente
+        print("Campos encontrados:", columns)
+        print("Valores encontrados:", values)
+        
+        if len(columns) != len(values):
+            print("Aviso: O número de colunas e valores não corresponde.")
+        
         data.append(dict(zip(columns, values)))
     return data
 
@@ -46,7 +60,6 @@ def get_new_fields():
             break
         new_fields.append(field.strip())
     return new_fields
-    
 
 def main():
     timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
@@ -55,27 +68,48 @@ def main():
     
     # Define the input and output file paths
     input_sql_filename = os.path.join(script_dir, 'input.txt')
-    output_filename = os.path.join(script_dir, f"REFACTOR_INSET_INTO_output_{timestamp}.txt")
+    output_filename = os.path.join(script_dir, f"REFACTOR_INSERT_INTO_output_{timestamp}.txt")
     
     # Read input SQL file
     sql_text = read_file(input_sql_filename)
+    if not sql_text:
+        print("O arquivo de entrada está vazio ou não foi encontrado.")
+    else:
+        print("Conteúdo do arquivo de entrada lido com sucesso.")
     
     # Extract data from SQL insert statements
     extracted_data = extract_insert_data(sql_text)
+    if not extracted_data:
+        print("Nenhum dado extraído das instruções SQL.")
+    else:
+        print("Dados extraídos com sucesso.")
+        for entry in extracted_data:
+            print(entry)
     
     # Get new fields from user input
     new_fields = get_new_fields()
+    if not new_fields:
+        print("Nenhum campo novo foi fornecido.")
+    else:
+        print("Novos campos fornecidos com sucesso.")
     
     # Convert the extracted data to the new format
     converted_data = convert_data(extracted_data, new_fields)
+    if not converted_data:
+        print("Nenhum dado foi convertido.")
+    else:
+        print("Dados convertidos com sucesso.")
     
     # Save the converted data to an output file
     save_to_file(converted_data, output_filename, new_fields)
     
     # Copy the output content to the clipboard
-    copy_to_clipboard(read_file(output_filename))
-    
-    print(f"Os dados foram convertidos e salvos em {output_filename}")
+    output_content = read_file(output_filename)
+    if output_content:
+        copy_to_clipboard(output_content)
+        print(f"Os dados foram convertidos e salvos em {output_filename}")
+    else:
+        print("O arquivo de saída está vazio ou não foi gerado corretamente.")
 
 if __name__ == "__main__":
     main()

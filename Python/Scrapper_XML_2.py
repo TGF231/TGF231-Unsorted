@@ -10,96 +10,139 @@ class XMLToXLSXConverter(QtWidgets.QWidget):
         self.initUI()
 
     def initUI(self):
-        layout = QtWidgets.QVBoxLayout(self)
+        # Set fixed size for the window
+        self.setFixedSize(460, 460)
+        self.setWindowTitle('XML Scrapper by WyuMeg')
 
         # StyleSheet for the whole application
         self.setStyleSheet("""
             QWidget {
-                font-size: 12px;
+                color: white;
+                font-size: 14px;
                 font-family: Arial, sans-serif;
+                background-color: #111111;
             }
             QPushButton {
-                background-color: #5DADE2;
+                background-color: #7d0e0e;
                 color: white;
-                border-radius: 3px;
-                padding: 5px;
+                border-radius: 5px;
+                padding: 10px;
             }
             QPushButton:hover {
-                background-color: #3498DB;
+                background-color: #ff0000;
             }
             QLabel {
                 font-weight: bold;
-                margin: 3px 0;
+                margin: 5px 0;
             }
             QTextEdit {
                 border: 1px solid #BDC3C7;
-                border-radius: 3px;
-                padding: 3px;
+                border-radius: 5px;
+                padding: 5px;
+            }
+            QHeaderView::section {
+                background-color: #111111;
+                color: white;
+            }
+            QComboBox {
+                background-color: #353535;
+                color: white;
+                border-radius: 4px;
+            }
+            QComboBox QAbstractItemView {
+                border: 1px solid darkgray;
+                selection-background-color: #7d0e0e;
+                background-color: #454545;
+                color: white;
+                border-radius: 4px;
+            }
+            QComboBox QAbstractItemView:activated {
+                border: 1px solid red;
+            }
+            QComboBox:hover {
+                background-color: #454545;
+                color: white;
+                border-radius: 4px;
+            }
+            QComboBox::drop-down:button {
+                background-color: #7d0e0e;
+                width: 15px;
+                border-radius: 4px;
+            }
+            QComboBox::drop-down:hover {
+                background-color: #ff0000;
+                width: 15px;
+                border-radius: 4px;
             }
         """)
 
         self.file_selector = QtWidgets.QFileDialog(self, 'Select XML Files or Directory', '', 'XML Files (*.xml)')
         self.file_selector.setFileMode(QtWidgets.QFileDialog.ExistingFiles)
-        self.file_selector.setOption(QtWidgets.QFileDialog.DontUseNativeDialog, True)
+        self.file_selector.setOption(QtWidgets.QFileDialog.DontUseNativeDialog, False)
         self.file_selector.setViewMode(QtWidgets.QFileDialog.Detail)
         self.file_selector.filesSelected.connect(self.updateFileCount)
+        self.file_selector.resize(800, 500)
 
+        # Select Files/Directory Button
         self.select_files_button = QtWidgets.QPushButton('Select Files', self)
         self.select_files_button.setFixedSize(200, 30)
+        self.select_files_button.move(20, 20)
         self.select_files_button.clicked.connect(self.file_selector.show)
-        self.select_files_button.setStyleSheet("font-size: 16px")
-        layout.addWidget(self.select_files_button)
 
+        # File count label
         self.file_count_label = QtWidgets.QLabel('No files selected', self)
         self.file_count_label.setStyleSheet("font-size: 14px")
-        layout.addWidget(self.file_count_label)
+        self.file_count_label.move(240, 22)
 
+        # Group by Label
         self.group_by_label = QtWidgets.QLabel('Group by:', self)
-        layout.addWidget(self.group_by_label)
+        self.group_by_label.move(20, 60)
 
+        # Group by ComboBox
         self.group_by_combo = QtWidgets.QComboBox(self)
         self.group_by_combo.addItems(['Tag', 'Regex'])
-        self.group_by_combo.setFixedSize(200, 30)
-        layout.addWidget(self.group_by_combo)
+        self.group_by_combo.setFixedSize(100, 30)
+        self.group_by_combo.move(120, 60)
 
-        self.group_option_label = QtWidgets.QLabel('Select Grouping Tag or Enter Regex:', self)
-        layout.addWidget(self.group_option_label)
+        # Group option label
+        self.group_option_label = QtWidgets.QLabel('Select Grouping Tag or Regex:', self)
+        self.group_option_label.move(20, 100)
 
+        # Group option text edit
         self.group_option_text = QtWidgets.QTextEdit(self)
-        self.group_option_text.setFixedSize(400, 100)
-        layout.addWidget(self.group_option_text)
+        self.group_option_text.setFixedSize(420, 50)
+        self.group_option_text.move(20, 140)
 
+        # Extract by label
         self.extract_by_label = QtWidgets.QLabel('Extract by:', self)
-        layout.addWidget(self.extract_by_label)
+        self.extract_by_label.move(20, 200)
 
+        # Extract by ComboBox
         self.extract_by_combo = QtWidgets.QComboBox(self)
         self.extract_by_combo.addItems(['Tag', 'Regex'])
-        self.extract_by_combo.setFixedSize(200, 30)
-        layout.addWidget(self.extract_by_combo)
+        self.extract_by_combo.setFixedSize(100, 30)
+        self.extract_by_combo.move(120, 200)
 
-        self.option_label = QtWidgets.QLabel('Select Tags or Enter Regex:', self)
-        layout.addWidget(self.option_label)
+        # Option label
+        self.option_label = QtWidgets.QLabel('Select Tags or Regex:', self)
+        self.option_label.move(20, 240)
 
+        # Option text edit
         self.option_text = QtWidgets.QTextEdit(self)
-        self.option_text.setFixedSize(400, 100)
-        layout.addWidget(self.option_text)
+        self.option_text.setFixedSize(420, 100)
+        self.option_text.move(20, 270)
 
-        self.export_button = QtWidgets.QPushButton('Export to XLSX', self)
+        # Export Button
+        self.export_button = QtWidgets.QPushButton('Export', self)
         self.export_button.setFixedSize(200, 40)
+        self.export_button.move(20, 390)
         self.export_button.clicked.connect(self.exportToXLSX)
-        layout.addWidget(self.export_button)
 
+        # Help Button
         self.help_button = QtWidgets.QPushButton('Help', self)
         self.help_button.setFixedSize(200, 40)
+        self.help_button.move(240, 390)
         self.help_button.clicked.connect(self.showHelp)
-        layout.addWidget(self.help_button)
-
-        layout.setSpacing(10)
-        layout.setContentsMargins(20, 20, 20, 20)
-
-        self.setLayout(layout)
-        self.setWindowTitle('XML to XLSX Converter')
-        self.setFixedSize(500, 600)
 
     def updateFileCount(self, files):
         self.file_count_label.setText(f'Selected {len(files)} files')
