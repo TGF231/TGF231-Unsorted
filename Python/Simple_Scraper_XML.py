@@ -5,7 +5,7 @@ from datetime import datetime
 
 def extrair_conteudo_entre_tags(arquivo_xml, tag_agrupamento, tags_exportar):
     try:
-        with open(arquivo_xml, 'r', encoding='utf-8-sig') as file:
+        with open(arquivo_xml, 'r', encoding='ISO-8859-1') as file:
             xml_content = file.read()
 
         # Busca o número de agrupamento (nNF, por exemplo)
