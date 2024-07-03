@@ -143,7 +143,7 @@ class XMLToXLSXConverter(QtWidgets.QWidget):
         self.help_button.setFixedSize(200, 40)
         self.help_button.move(240, 390)
         self.help_button.clicked.connect(self.showHelp)
-
+        
     def updateFileCount(self, files):
         self.file_count_label.setText(f'Selected {len(files)} files')
 
@@ -157,35 +157,39 @@ class XMLToXLSXConverter(QtWidgets.QWidget):
         data = self.extract_content(files, group_by, group_option, extract_by, option)
         self.export_to_xlsx(data)
 
-    def extract_content(self, files, group_by, group_option, extract_by, option):
-        extracted_data = []
-        for file in files:
-            tree = ET.parse(file)
-            root = tree.getroot()
+def extract_content(self, files, group_by, group_option, extract_by, option):
+    extracted_data = []
+    ns = {'ns': 'http://www.portalfiscal.inf.br/nfe'}  # Default namespace, adjust based on actual XML
 
-            grouping_elements = []
-            if group_by == 'Tag':
-                grouping_elements = root.findall(f".//{group_option.strip()}")
-            elif group_by == 'Regex':
-                pattern = re.compile(group_option)
-                for element in root.iter():
-                    if pattern.search(element.tag) or pattern.search(element.text):
-                        grouping_elements.append(element)
+    for file in files:
+        tree = ET.parse(file)
+        root = tree.getroot()
 
-            for grouping_element in grouping_elements:
-                row = [grouping_element.tag if group_by == 'Tag' else group_option]
-                if extract_by == 'Tag':
-                    tags = option.split(',')
-                    for tag in tags:
-                        elements = grouping_element.findall(f".//{tag.strip()}")
-                        row.extend([element.text for element in elements])
-                elif extract_by == 'Regex':
-                    pattern = re.compile(option)
-                    for element in grouping_element.iter():
-                        if pattern.search(element.tag) or pattern.search(element.text):
-                            row.append(element.text)
-                extracted_data.append(row)
+        # Determine grouping elements based on user input
+        if group_by == 'Tag':
+            grouping_elements = root.findall(f".//ns:{group_option}", ns)
+        elif group_by == 'Regex':
+            pattern = re.compile(group_option)
+            grouping_elements = [elem for elem in root.iter() if pattern.match(elem.tag)]
 
+        # Process each grouping element to extract data
+        for grouping_element in grouping_elements:
+            row = []
+
+            if extract_by == 'Tag':
+                tags = option.split(',')
+                for tag in tags:
+                    elements = grouping_element.findall(f"./ns:{tag.strip()}", ns)
+                    extracted_texts = [elem.text for elem in elements if elem is not None]
+                    row.extend(extracted_texts)
+            elif extract_by == 'Regex':
+                pattern = re.compile(option)
+                for elem in grouping_element.iter():
+                    if pattern.match(elem.tag) or pattern.search(elem.text):
+                        row.append(elem.text)
+
+            extracted_data.append(row)
+            
         return extracted_data
 
     def export_to_xlsx(self, data, filename='output.xlsx'):
@@ -194,10 +198,10 @@ class XMLToXLSXConverter(QtWidgets.QWidget):
 
         if data:
             headers = ['Grouping Tag/Regex'] + [f'Extracted Content {i+1}' for i in range(len(data[0])-1)]
-            sheet.append(headers)
+            sheet.append(headers) # type: ignore
 
         for row in data:
-            sheet.append(row)
+            sheet.append(row) # type: ignore
 
         workbook.save(filename)
 
