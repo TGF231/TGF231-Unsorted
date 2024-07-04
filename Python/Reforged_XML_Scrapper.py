@@ -8,54 +8,70 @@ from PyQt6.QtWidgets import (QApplication, QMainWindow, QLabel, QPushButton, QWi
 from PyQt6.QtCore import Qt, QThreadPool, QRunnable
 
 class XMLProcessor(QRunnable):
-    def __init__(self, file_path, tags_or_regexes, is_tag, grouping_tag):
+    def __init__(self, file_path, content_tags_or_regexes, content_is_tag, grouping_tag_or_regex, grouping_is_tag):
         super().__init__()
         self.file_path = file_path
-        self.tags_or_regexes = tags_or_regexes
-        self.is_tag = is_tag
-        self.grouping_tag = grouping_tag
+        self.content_tags_or_regexes = content_tags_or_regexes
+        self.content_is_tag = content_is_tag
+        self.grouping_tag_or_regex = grouping_tag_or_regex
+        self.grouping_is_tag = grouping_is_tag
         self.result = None
 
     def run(self):
-        if self.is_tag:
-            self.result = self.process_by_tags()
+        if self.grouping_is_tag:
+            self.result = self.process_by_grouping_tag()
         else:
-            self.result = self.process_by_regexes()
+            self.result = self.process_by_grouping_regex()
 
-    def process_by_tags(self):
+    def process_by_grouping_tag(self):
         try:
             tree = ET.parse(self.file_path)
             root = tree.getroot()
             namespace = {'ns': 'http://www.portalfiscal.inf.br/nfe'}
             results = []
 
-            grouping_xpath = './/' + '/'.join([f'ns:{tag}' for tag in self.grouping_tag.split(' > ')])
+            grouping_xpath = './/' + '/'.join([f'ns:{tag}' for tag in self.grouping_tag_or_regex.split(' > ')])
             grouping_elements = root.findall(grouping_xpath, namespaces=namespace)
             grouping_values = [element.text for element in grouping_elements if element is not None]
 
             for grouping_value in grouping_values:
-                result = {self.grouping_tag: [grouping_value]}  # Agrupamento como lista de um único valor
-                for tag_or_path in self.tags_or_regexes:
-                    tags = tag_or_path.split(' > ')
-                    xpath_expression = './/' + '/'.join([f'ns:{tag}' for tag in tags])
-                    elements = root.findall(xpath_expression, namespaces=namespace)
-                    result[tag_or_path] = [element.text for element in elements if element is not None]
+                result = {self.grouping_tag_or_regex: [grouping_value]}  # Agrupamento como lista de um único valor
+                for tag_or_regex in self.content_tags_or_regexes:
+                    if self.content_is_tag:
+                        tags = tag_or_regex.split(' > ')
+                        xpath_expression = './/' + '/'.join([f'ns:{tag}' for tag in tags])
+                        elements = root.findall(xpath_expression, namespaces=namespace)
+                        result[tag_or_regex] = [element.text for element in elements if element is not None]
+                    else:
+                        with open(self.file_path, 'r', encoding='utf-8') as file:
+                            content = file.read()
+                        matches = re.findall(tag_or_regex, content)
+                        result[tag_or_regex] = matches
                 results.append(result)
             return results
         except Exception as e:
             return []
 
-    def process_by_regexes(self):
+    def process_by_grouping_regex(self):
         try:
             with open(self.file_path, 'r', encoding='utf-8') as file:
                 content = file.read()
             results = []
-            grouping_matches = re.findall(self.grouping_tag, content)
+            grouping_matches = re.findall(self.grouping_tag_or_regex, content)
             for grouping_value in grouping_matches:
-                result = {self.grouping_tag: [grouping_value]}
-                for regex in self.tags_or_regexes:
-                    matches = re.findall(regex, content)
-                    result[regex] = matches
+                result = {self.grouping_tag_or_regex: [grouping_value]}
+                for tag_or_regex in self.content_tags_or_regexes:
+                    if self.content_is_tag:
+                        tree = ET.ElementTree(ET.fromstring(content))
+                        root = tree.getroot()
+                        namespace = {'ns': 'http://www.portalfiscal.inf.br/nfe'}
+                        tags = tag_or_regex.split(' > ')
+                        xpath_expression = './/' + '/'.join([f'ns:{tag}' for tag in tags])
+                        elements = root.findall(xpath_expression, namespaces=namespace)
+                        result[tag_or_regex] = [element.text for element in elements if element is not None]
+                    else:
+                        matches = re.findall(tag_or_regex, content)
+                        result[tag_or_regex] = matches
                 results.append(result)
             return results
         except Exception as e:
@@ -68,7 +84,7 @@ class XMLExtractorApp(QMainWindow):
 
     def initUI(self):
         self.setWindowTitle('XML Scrapper')
-        self.setGeometry(100, 100, 500, 400)
+        self.setGeometry(100, 100, 500, 360)
         
         self.setStyleSheet("""
             QWidget {
@@ -81,7 +97,7 @@ class XMLExtractorApp(QMainWindow):
                 background-color: #7d0e0e;
                 color: white;
                 border-radius: 5px;
-                padding: 10px;
+                padding: 5px;
             }
             QPushButton:hover {
                 background-color: #ff0000;
@@ -154,8 +170,7 @@ class XMLExtractorApp(QMainWindow):
 
         self.file_count_label = QLabel('Arquivos Selecionados: 0', self)
         self.file_count_label.move(200, 20)
-        self.file_count_label.setMinimumSize(200, 30)
-        self.file_count_label.setMaximumSize(300, 30)
+        self.file_count_label.setFixedSize(240, 30)
 
         self.grouping_combobox = QComboBox(self)
         self.grouping_combobox.addItems(['Tag', 'Regex'])
@@ -165,7 +180,7 @@ class XMLExtractorApp(QMainWindow):
         self.grouping_input = QLineEdit(self)
         self.grouping_input.move(20, 100)
         self.grouping_input.setFixedSize(460, 30)
-        self.grouping_input.setPlaceholderText(' Filtro de agrupamento "Exemplo: nNF"')
+        self.grouping_input.setPlaceholderText('Filtro de agrupamento "Exemplo: nNF"')
 
         self.grouping_count_button = QPushButton('Verificar', self)
         self.grouping_count_button.move(110, 60)
@@ -174,8 +189,7 @@ class XMLExtractorApp(QMainWindow):
 
         self.grouping_count_label = QLabel('Tags/Regex Encontrados: 0', self)
         self.grouping_count_label.move(200, 60)
-        self.grouping_count_label.setMinimumSize(200, 30)
-        self.grouping_count_label.setMaximumSize(300, 30)
+        self.grouping_count_label.setFixedSize(300, 30)
 
         self.content_combobox = QComboBox(self)
         self.content_combobox.addItems(['Tag', 'Regex'])
@@ -185,19 +199,26 @@ class XMLExtractorApp(QMainWindow):
         self.content_input = QLineEdit(self)
         self.content_input.move(20, 180)
         self.content_input.setFixedSize(370, 30)
-        self.content_input.setPlaceholderText(' Filtro de conteúdo "Verifique a janela de ajuda"')
+        self.content_input.setPlaceholderText('Filtro de conteúdo "Verifique a janela de ajuda"')
 
         self.content_check_button = QPushButton('Verificar', self)
         self.content_check_button.move(110, 140)
         self.content_check_button.setFixedSize(80, 30)
         self.content_check_button.clicked.connect(self.check_content_validity)
+        
+        self.edit_content_button = QPushButton('Expandir', self)
+        self.edit_content_button.move(400, 180)
+        self.edit_content_button.setFixedSize(80, 30)
+        self.edit_content_button.clicked.connect(self.open_edit_content_window)
 
         self.content_check_label = QLabel('Conteúdo Válido: Não Verificado', self)
         self.content_check_label.move(200, 140)
         self.content_check_label.setFixedSize(300, 30)
 
-        self.extract_button = QPushButton('Iniciar Extração', self)
-        self.extract_button.move(20, 300)
+        self.extract_button = QPushButton('Extrair', self)
+        self.extract_button.move(170, 270)
+        self.extract_button.setFixedSize(160, 60)
+        self.extract_button.setStyleSheet("font-size: 24px")
         self.extract_button.clicked.connect(self.start_extraction)
 
         self.save_location_button = QPushButton('Selecionar', self)
@@ -210,30 +231,38 @@ class XMLExtractorApp(QMainWindow):
         self.save_location_label.move(110, 220)
         self.save_location_label.setMinimumSize(360, 30)
         self.save_location_label.setMaximumSize(360, 60)
-        
-        self.edit_content_button = QPushButton('Expandir', self)
-        self.edit_content_button.move(400, 180)
-        self.edit_content_button.setFixedSize(80, 30)
-        self.edit_content_button.clicked.connect(self.open_edit_content_window)
-
-        self.show()
 
         self.file_paths = []
         self.save_location = ''
         self.thread_pool = QThreadPool()
 
     def show_help(self):
-        QMessageBox.information(self, 'Ajuda', '''Essa ferramenta foi desenvolvida para extrair informações
-específicas de arquivos XML e salvar em formato XLSX (Excel).
+        help_message = QMessageBox(self)
+        help_message.setWindowTitle('Ajuda')
+        help_message.setGeometry(100, 100, 600, 400)
+        help_message.setText('''Essa ferramenta foi desenvolvida para extrair informações
+específicas de arquivos XML e salvar em XLSX (Excel).
+
 Funcionamento:
+• O filtro de agrupamento tem a função de indicador de origem do conteúdo extraído.
+  Exemplo: Selecionar o modo Tag e inserir a tag "nNF" irá agrupar os conteúdos baseado no número da nota fiscal.
+
+• O filtro de conteúdo tem a função de selecionar quais informações serão extraídas dos arquivos.
+  Esse filtro funciona com algumas condicionais para definir as tags.
+  
+  Condicional de Subtag: Para selecionar uma Tag apenas se ela estiver contida em outra Tag
+  pode-se inserir ' > ' entre duas tags. Exemplo: "dest > xNome" resultará na extração da Tag xNome
+  apenas se ela estiver dentro da Tag dest ou seja, irá extrair apenas o nome do destinatário
+  
 ''')
+        help_message.exec()
         
     def open_edit_content_window(self):
         edit_window = EditContentWindow(self)
         edit_window.exec()
         
-    def process_file(self, file_path, tags_or_regexes, is_tag, grouping_tag):
-        processor = XMLProcessor(file_path, tags_or_regexes, is_tag, grouping_tag)
+    def process_file(self, file_path, content_tags_or_regexes, content_is_tag, grouping_tag_or_regex, grouping_is_tag):
+        processor = XMLProcessor(file_path, content_tags_or_regexes, content_is_tag, grouping_tag_or_regex, grouping_is_tag)
         processor.run()
         return processor.result
 
@@ -264,9 +293,10 @@ Funcionamento:
             QMessageBox.warning(self, 'Aviso', 'Nenhum local de salvamento selecionado!')
             return
 
-        tags_or_regexes = [tag.strip() for tag in self.content_input.text().split(',')]
-        grouping_tag = self.grouping_input.text()
-        is_tag = self.grouping_combobox.currentText() == 'Tag'
+        content_tags_or_regexes = [tag.strip() for tag in self.content_input.text().split(',')]
+        grouping_tag_or_regex = self.grouping_input.text()
+        content_is_tag = self.content_combobox.currentText() == 'Tag'
+        grouping_is_tag = self.grouping_combobox.currentText() == 'Tag'
 
         results = []
 
@@ -275,7 +305,7 @@ Funcionamento:
 
         with ThreadPoolExecutor() as executor:
             futures = [
-                executor.submit(self.process_file, file_path, tags_or_regexes, is_tag, grouping_tag)
+                executor.submit(self.process_file, file_path, content_tags_or_regexes, content_is_tag, grouping_tag_or_regex, grouping_is_tag)
                 for file_path in self.file_paths
             ]
             for future in futures:
@@ -288,7 +318,11 @@ Funcionamento:
         all_rows = []
 
         for result in data:
-            grouping_value = result[self.grouping_input.text()][0]  # Pegando o valor do agrupamento
+            if not result:
+                continue
+            
+            # Pegando o valor do agrupamento
+            grouping_value = result[self.grouping_input.text()][0] if result[self.grouping_input.text()] else None
             tags = list(result.keys())
             tags.remove(self.grouping_input.text())  # Remover a tag de agrupamento da lista de tags
 
@@ -313,55 +347,58 @@ Funcionamento:
             QMessageBox.information(self, 'Concluído', f'A extração foi concluída e os resultados foram salvos em {self.save_location}.')
         except PermissionError:
             QMessageBox.warning(self, 'Erro', 'Não foi possível salvar o arquivo. Verifique se ele está aberto e tente novamente.')
-    
+
     
     def check_grouping_count(self):
-        tags_or_regexes = [tag.strip() for tag in self.grouping_input.text().split(',')]
-        grouping_tag = self.grouping_input.text()  # Certifique-se de obter o valor do campo de entrada para agrupamento
-        is_tag = self.grouping_combobox.currentText() == 'Tag'
-        count = 0
+        grouping_tag_or_regex = self.grouping_input.text()
+        content_tags_or_regexes = [tag.strip() for tag in self.content_input.text().split(',')]
+        grouping_is_tag = self.grouping_combobox.currentText() == 'Tag'
+        content_is_tag = self.content_combobox.currentText() == 'Tag'
+        unique_grouping_values = set()
 
         with ThreadPoolExecutor() as executor:
             futures = [
-                executor.submit(self.process_file, file_path, tags_or_regexes, is_tag, grouping_tag)
+                executor.submit(self.process_file, file_path, content_tags_or_regexes, content_is_tag, grouping_tag_or_regex, grouping_is_tag)
                 for file_path in self.file_paths
             ]
             for future in futures:
                 results = future.result()
                 for result in results: # type: ignore
-                    for key in result:
-                        if result[key]:
-                            count += len(result[key])
+                    grouping_value = result.get(grouping_tag_or_regex)
+                    if grouping_value:
+                        unique_grouping_values.update(grouping_value)
 
-        self.grouping_count_label.setText(f'Tags/Regex Encontrados: {count}')
+        self.grouping_count_label.setText(f'Tags/Regex Encontrados: {len(unique_grouping_values)}')
+
+
+
 
     def check_content_validity(self):
-        tag_or_regex = self.content_input.text()
-        grouping_tag = self.grouping_input.text()
-        is_tag = self.content_combobox.currentText() == 'Tag'
+        content_tags_or_regexes = [tag.strip() for tag in self.content_input.text().split(',')]
+        grouping_tag_or_regex = self.grouping_input.text()
+        content_is_tag = self.content_combobox.currentText() == 'Tag'
+        grouping_is_tag = self.grouping_combobox.currentText() == 'Tag'
         found = False
 
         with ThreadPoolExecutor() as executor:
             futures = [
-                executor.submit(self.process_file, file_path, tag_or_regex, is_tag, grouping_tag)
+                executor.submit(self.process_file, file_path, content_tags_or_regexes, content_is_tag, grouping_tag_or_regex, grouping_is_tag)
                 for file_path in self.file_paths
             ]
             for future in futures:
-                result = future.result()
-                if result:
-                    found = True
-                    break
+                results = future.result()
+                for result in results: # type: ignore
+                    if any(result.values()):
+                        found = True
+                        break
 
-        if found:
-            self.content_check_label.setText('Conteúdo Válido: Sim')
-        else:
-            self.content_check_label.setText('Conteúdo Válido: Não')
+        self.content_check_label.setText('Conteúdo Válido: Sim' if found else 'Conteúdo Válido: Não')
             
 class EditContentWindow(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle('Editar Conteúdo')
-        self.resize(300, 150)
+        self.resize(500, 400)
 
         self.label = QLabel('Editar Conteúdo:', self)
         self.label.move(20, 20)
@@ -369,10 +406,10 @@ class EditContentWindow(QDialog):
 
         self.edit_text = QTextEdit(self)
         self.edit_text.move(20, 50)
-        self.edit_text.resize(260, 30)
+        self.edit_text.resize(460, 300)
 
         self.save_button = QPushButton('Salvar', self)
-        self.save_button.move(100, 100)
+        self.save_button.move(200, 360)
         self.save_button.resize(100, 30)
         self.save_button.clicked.connect(self.save_content)
 
