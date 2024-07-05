@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pandas as pd
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QLabel, QPushButton, QWidget, QFileDialog, QDialog, QComboBox, QLineEdit, QMessageBox, QTextEdit)
 from PyQt6.QtCore import Qt, QThreadPool, QRunnable
+from PyQt6.QtGui import QIcon
 
 class XMLProcessor(QRunnable):
     def __init__(self, file_path, content_tags_or_regexes, content_is_tag, grouping_tag_or_regex, grouping_is_tag):
@@ -83,8 +84,11 @@ class XMLExtractorApp(QMainWindow):
         self.initUI()
 
     def initUI(self):
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        icon_path = os.path.join(script_dir, 'W-blackbg.ico')
         self.setWindowTitle('XML Scrapper')
         self.setGeometry(100, 100, 500, 360)
+        self.setWindowIcon(QIcon(icon_path))
         
         self.setStyleSheet("""
             QWidget {
@@ -100,7 +104,7 @@ class XMLExtractorApp(QMainWindow):
                 padding: 5px;
             }
             QPushButton:hover {
-                background-color: #ff0000;
+                background-color: #9d0e0e;
             }
             QLabel {
                 font-weight: bold;
@@ -122,16 +126,21 @@ class XMLExtractorApp(QMainWindow):
                 background-color: #303134;
                 color: white;
                 border-radius: 4px;
+                padding-left: 10px;
             }
             QComboBox QAbstractItemView {
                 border: 1px solid darkgray;
-                selection-background-color: #7d0e0e;
                 background-color: #505154;
                 color: white;
                 border-radius: 4px;
             }
-            QComboBox QAbstractItemView:activated {
-                border: 1px solid red;
+            QAbstractItemView::item {
+                border: none;
+            }
+            QAbstractItemView::item::focus {
+                background-color: #9d0e0e;
+                color: white;
+                border: none;
             }
             QComboBox:hover {
                 background-color: #404144;
@@ -144,12 +153,17 @@ class XMLExtractorApp(QMainWindow):
                 border-radius: 4px;
             }
             QComboBox::drop-down:hover {
-                background-color: #9d2e2e;
+                background-color: #9d0e0e;
                 width: 15px;
                 border-radius: 4px;
             }
             QComboBox::down-arrow {
-                
+                image: url(C:/Users/thiag/Documents/GitHub/pessoal/Python/arrow-down.svg);
+                width: 10px;
+                height: 10px;
+            }
+            QComboBox::down-arrow:on {
+                image: url(C:/Users/thiag/Documents/GitHub/pessoal/Python/arrow-down-on.svg);
             }
         """)
 
@@ -250,10 +264,11 @@ Funcionamento:
 • O filtro de conteúdo tem a função de selecionar quais informações serão extraídas dos arquivos.
   Esse filtro funciona com algumas condicionais para definir as tags.
   
-  Condicional de Subtag: Para selecionar uma Tag apenas se ela estiver contida em outra Tag
-  pode-se inserir ' > ' entre duas tags. Exemplo: "dest > xNome" resultará na extração da Tag xNome
-  apenas se ela estiver dentro da Tag dest ou seja, irá extrair apenas o nome do destinatário
+  Condicional de SubTag ' > ' (Espaço, Maior Que, Espaço):
+  Essa condicional determina o caminho exato para a Tag. Exemplo: "dest > xNome" resultará na extração da Tag 'xNome' apenas se ela estiver dentro da Tag 'dest' ou seja, o resultado esrá extraído apenas da Tag do destinatário
   
+  Condicional de MultiTag ',' (Vírgula):
+  Para extrair mais de uma Tag, basta separá-las por vírgula.
 ''')
         help_message.exec()
         
@@ -271,7 +286,7 @@ Funcionamento:
             folder_path = QFileDialog.getExistingDirectory(self, 'Selecionar Pasta')
             if folder_path:
                 self.file_paths = [
-                    os.path.join(folder_path, f) for f in os.listdir(folder_path) if f.endswith('.xml')
+                    os.path.join(folder_path, f) for f in os.listdir(folder_path) if f.endswith('.xml') or f.endswith('.Xml')
                 ]
         else:
             self.file_paths, _ = QFileDialog.getOpenFileNames(self, 'Arquivos', '', 'XML Files (*.xml)')
