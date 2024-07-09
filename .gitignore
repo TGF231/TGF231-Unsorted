@@ -11,3 +11,7 @@ MISC/
 *.FDB
 Python/Portal da Nota Fiscal Eletrônica.html
 Python/Portal da Nota Fiscal Eletrônica_files
+XML/Include
+XML/Lib
+XML/Scripts
+build

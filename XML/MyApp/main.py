@@ -81,14 +81,12 @@ class XMLProcessor(QRunnable):
 class XMLExtractorApp(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.initUI()
+        self.initUI()    
+        self.arrow_down_svg_path = self.get_resource_path('icons/arrow-down.svg')
 
     def initUI(self):
-        script_dir = os.path.dirname(os.path.abspath(__file__))
-        icon_path = os.path.join(script_dir, 'W-blackbg.ico')
         self.setWindowTitle('XML Scrapper')
         self.setGeometry(100, 100, 500, 360)
-        self.setWindowIcon(QIcon(icon_path))
         
         self.setStyleSheet("""
             QWidget {
@@ -158,12 +156,12 @@ class XMLExtractorApp(QMainWindow):
                 border-radius: 4px;
             }
             QComboBox::down-arrow {
-                image: url(C:/Users/thiag/Documents/GitHub/pessoal/Python/arrow-down.svg);
+                image: url(/icons/arrow-down.svg);
                 width: 10px;
                 height: 10px;
             }
             QComboBox::down-arrow:on {
-                image: url(C:/Users/thiag/Documents/GitHub/pessoal/Python/arrow-down-on.svg);
+                image: url(/icons/arrow-down-on.svg);
             }
         """)
 
@@ -262,13 +260,13 @@ Funcionamento:
   Exemplo: Selecionar o modo Tag e inserir a tag "nNF" irá agrupar os conteúdos baseado no número da nota fiscal.
 
 • O filtro de conteúdo tem a função de selecionar quais informações serão extraídas dos arquivos.
-  Esse filtro funciona com algumas condicionais para definir as tags.
+  Esse filtro aceita algumas condicionais para tratar as Tags.
   
   Condicional de SubTag ' > ' (Espaço, Maior Que, Espaço):
-  Essa condicional determina o caminho exato para a Tag. Exemplo: "dest > xNome" resultará na extração da Tag 'xNome' apenas se ela estiver dentro da Tag 'dest' ou seja, o resultado esrá extraído apenas da Tag do destinatário
+Essa condicional determina o caminho exato para a Tag. Exemplo: "dest > xNome" resultará na extração da Tag 'xNome' apenas se ela estiver dentro da Tag 'dest' ou seja, o resultado da extração será a Tag 'xNome' dentro da Tag do destinatário
   
   Condicional de MultiTag ',' (Vírgula):
-  Para extrair mais de uma Tag, basta separá-las por vírgula.
+Para extrair mais de uma Tag, basta separá-las por vírgula. Exemplo: 'vBC, vICMS, vNF'
 ''')
         help_message.exec()
         
@@ -385,9 +383,6 @@ Funcionamento:
 
         self.grouping_count_label.setText(f'Tags/Regex Encontrados: {len(unique_grouping_values)}')
 
-
-
-
     def check_content_validity(self):
         content_tags_or_regexes = [tag.strip() for tag in self.content_input.text().split(',')]
         grouping_tag_or_regex = self.grouping_input.text()
@@ -408,6 +403,11 @@ Funcionamento:
                         break
 
         self.content_check_label.setText('Conteúdo Válido: Sim' if found else 'Conteúdo Válido: Não')
+        
+    def get_resource_path(self, relative_path):
+        base_path = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
+        relative_path_str = str(relative_path)
+        return os.path.join(str(base_path), relative_path_str)
             
 class EditContentWindow(QDialog):
     def __init__(self, parent=None):

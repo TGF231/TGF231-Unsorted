@@ -55,4 +55,4 @@ data = process_text_to_table(texto, ignore_lines_containing=palavras_chave_para_
 # Salvar a tabela no Excel
 save_table_to_excel(data, output_path)
 
-print(f'Tabelas extraídas e salvas em {output_path}')
+print(f'Conteúdo extraído e salvo em {output_path}')
