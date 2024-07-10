@@ -7,9 +7,9 @@ a = Analysis(
     pathex=[],
     binaries=[],
     datas=[
-        ('W-blackbg.ico', '.'),  # Main application icon
-        ('arrow-down.svg', '.'),  # Arrow icon
-        ('arrow-down-on.svg', '.'),  # Another arrow icon
+        ('icons/icon.ico', '.'),  # Main application icon
+        ('icons/arrow-down.svg', '.'),  # Arrow icon
+        ('icons/arrow-down-on.svg', '.'),  # Another arrow icon
     ],
     hiddenimports=[],
     hookspath=[],

@@ -3,6 +3,7 @@ import os
 import re
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
+from bs4 import Stylesheet
 import pandas as pd
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QLabel, QPushButton, QWidget, QFileDialog, QDialog, QComboBox, QLineEdit, QMessageBox, QTextEdit)
 from PyQt6.QtCore import Qt, QThreadPool, QRunnable
@@ -81,12 +82,25 @@ class XMLProcessor(QRunnable):
 class XMLExtractorApp(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.initUI()    
-        self.arrow_down_svg_path = self.get_resource_path('icons/arrow-down.svg')
+        self.initUI()
+        
+    def get_resource_path(self, relative_path):
+        if getattr(sys, 'frozen', False):  # check if application is frozen
+            base_path = os.path.dirname(sys.executable)  # type: ignore # PyInstaller creates a temp folder and stores path here
+        else:
+            base_path = os.path.abspath(os.path.dirname(__file__))  # get path of the current script
+
+        real_path = os.path.join(base_path, relative_path)
+        
+        real_path = os.path.normpath(real_path)
+        
+        return real_path
 
     def initUI(self):
         self.setWindowTitle('XML Scrapper')
         self.setGeometry(100, 100, 500, 360)
+        self.arrow_down_path = self.get_resource_path(r'icons\arrow-down.svg')
+        self.arrow_down_on_path = self.get_resource_path(r'icons\arrow-down-on.svg')
         
         self.setStyleSheet("""
             QWidget {
@@ -156,14 +170,16 @@ class XMLExtractorApp(QMainWindow):
                 border-radius: 4px;
             }
             QComboBox::down-arrow {
-                image: url(/icons/arrow-down.svg);
+                image: url("""+self.arrow_down_path+""");
                 width: 10px;
                 height: 10px;
             }
             QComboBox::down-arrow:on {
-                image: url(/icons/arrow-down-on.svg);
+                image: url("""+self.arrow_down_on_path+""");
             }
         """)
+        
+        print(self.arrow_down_path)
 
         self.help_button = QPushButton('?', self)
         self.help_button.setFixedSize(30, 30)
@@ -333,7 +349,7 @@ Para extrair mais de uma Tag, basta separá-las por vírgula. Exemplo: 'vBC, vIC
         for result in data:
             if not result:
                 continue
-            
+    
             # Pegando o valor do agrupamento
             grouping_value = result[self.grouping_input.text()][0] if result[self.grouping_input.text()] else None
             tags = list(result.keys())
@@ -352,15 +368,14 @@ Para extrair mais de uma Tag, basta separá-las por vírgula. Exemplo: 'vBC, vIC
                         row[tag] = None
 
                 all_rows.append(row)
-
         try:
             df = pd.DataFrame(all_rows)
             with pd.ExcelWriter(self.save_location, engine='xlsxwriter') as writer:
                 df.to_excel(writer, index=False, sheet_name='Data')
             QMessageBox.information(self, 'Concluído', f'A extração foi concluída e os resultados foram salvos em {self.save_location}.')
+      
         except PermissionError:
             QMessageBox.warning(self, 'Erro', 'Não foi possível salvar o arquivo. Verifique se ele está aberto e tente novamente.')
-
     
     def check_grouping_count(self):
         grouping_tag_or_regex = self.grouping_input.text()
@@ -403,11 +418,6 @@ Para extrair mais de uma Tag, basta separá-las por vírgula. Exemplo: 'vBC, vIC
                         break
 
         self.content_check_label.setText('Conteúdo Válido: Sim' if found else 'Conteúdo Válido: Não')
-        
-    def get_resource_path(self, relative_path):
-        base_path = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
-        relative_path_str = str(relative_path)
-        return os.path.join(str(base_path), relative_path_str)
             
 class EditContentWindow(QDialog):
     def __init__(self, parent=None):
@@ -435,8 +445,19 @@ class EditContentWindow(QDialog):
             parent_app.content_input.setText(new_content)  # Atualiza o content_input na janela principal
         self.close()
 
-if __name__ == '__main__':
+def main():
+    applicationPath = ""
+    if hasattr(sys, 'frozen'):
+        applicationPath = os.path.dirname(sys.executable)
+    else:
+        applicationPath = os.path.dirname(__file__)
+
     app = QApplication(sys.argv)
+    app.setWindowIcon(QIcon(os.path.join(applicationPath, 'icons/icon.ico')))
     window = XMLExtractorApp()
+    window.setWindowIcon(QIcon(os.path.join(applicationPath, 'icons/icon.ico')))
     window.show()
     sys.exit(app.exec())
+
+if __name__ == '__main__':
+    main()
