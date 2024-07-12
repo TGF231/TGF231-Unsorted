@@ -29,13 +29,13 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='your_application_name',
+    name='XML Scrapper',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
     upx=True,
     console=False,
-    icon='W-blackbg.ico',
+    icon='icons/icon.ico',
 )
 
 coll = COLLECT(

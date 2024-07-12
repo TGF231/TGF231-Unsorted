@@ -99,8 +99,6 @@ class XMLExtractorApp(QMainWindow):
     def initUI(self):
         self.setWindowTitle('XML Scrapper')
         self.setGeometry(100, 100, 500, 360)
-        self.arrow_down_path = self.get_resource_path(r'icons\arrow-down.svg')
-        self.arrow_down_on_path = self.get_resource_path(r'icons\arrow-down-on.svg')
         
         self.setStyleSheet("""
             QWidget {
@@ -170,16 +168,14 @@ class XMLExtractorApp(QMainWindow):
                 border-radius: 4px;
             }
             QComboBox::down-arrow {
-                image: url("""+self.arrow_down_path+""");
+                image: url(arrow-down.svg);
                 width: 10px;
                 height: 10px;
             }
             QComboBox::down-arrow:on {
-                image: url("""+self.arrow_down_on_path+""");
+                image: url(arrow-down-on.svg);
             }
         """)
-        
-        print(self.arrow_down_path)
 
         self.help_button = QPushButton('?', self)
         self.help_button.setFixedSize(30, 30)
@@ -453,9 +449,9 @@ def main():
         applicationPath = os.path.dirname(__file__)
 
     app = QApplication(sys.argv)
-    app.setWindowIcon(QIcon(os.path.join(applicationPath, 'icons/icon.ico')))
+    app.setWindowIcon(QIcon(os.path.join(applicationPath, 'icon.ico')))
     window = XMLExtractorApp()
-    window.setWindowIcon(QIcon(os.path.join(applicationPath, 'icons/icon.ico')))
+    window.setWindowIcon(QIcon(os.path.join(applicationPath, 'icon.ico')))
     window.show()
     sys.exit(app.exec())
 
