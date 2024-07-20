@@ -168,12 +168,12 @@ class XMLExtractorApp(QMainWindow):
                 border-radius: 4px;
             }
             QComboBox::down-arrow {
-                image: url(arrow-down.svg);
+                image: url(XML/MyApp/icons/arrow-down.svg);
                 width: 10px;
                 height: 10px;
             }
             QComboBox::down-arrow:on {
-                image: url(arrow-down-on.svg);
+                image: url(XML/MyApp/icons/arrow-down-on.svg);
             }
         """)
 
