@@ -1,35 +1,29 @@
 {
-    "version": "0.2.0",
     "configurations": [
         {
-            "name": "C/C++ Runner: Debug Session",
+            "name": "Qt6 Debug",
             "type": "cppdbg",
             "request": "launch",
+            "program": "${workspaceFolder}/../build-blogPost-Qt_6_4_2_qt6-Debug/blogPost",
             "args": [],
             "stopAtEntry": false,
-            "externalConsole": true,
-            "cwd": "c:/Users/thiag/Documents/GitHub/pessoal/CPP",
-            "program": "c:/Users/thiag/Documents/GitHub/pessoal/CPP/build/Release/outRelease",
+            "cwd": "${fileDirname}",
+            "environment": [],
+            "externalConsole": false,
             "MIMode": "gdb",
-            "miDebuggerPath": "C:/MinGW/bin/gdb.exe",
             "setupCommands": [
                 {
                     "description": "Enable pretty-printing for gdb",
                     "text": "-enable-pretty-printing",
                     "ignoreFailures": true
+                },
+                {
+                    "description": "Set Disassembly Flavor to Intel",
+                    "text": "-gdb-set disassembly-flavor intel",
+                    "ignoreFailures": true
                 }
             ]
-        },
-        {
-            "name": "(Windows) Launch",
-            "type": "cppvsdbg",
-            "request": "launch",
-            "program": "enter program name, for example ${workspaceFolder}/a.exe",
-            "args": [],
-            "stopAtEntry": false,
-            "cwd": "${fileDirname}",
-            "environment": [],
-            "console": "externalTerminal"
         }
-    ]
+    ],
+    "version": "2.0.0"
 }
