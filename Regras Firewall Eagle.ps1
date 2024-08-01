@@ -35,13 +35,14 @@ function Add-FirewallRuleIfNotExists {
 }
 
 # Adiciona as regras de firewall
-Add-FirewallRuleIfNotExists -displayName "FALCON TCP IN" -direction Inbound -protocol TCP -localPort 8585 -service FalconSLLService -program "C:\Program Files (x86)\Eagle\Falcon SLL\FalconSLL.exe"
-Add-FirewallRuleIfNotExists -displayName "FALCON TCP OUT" -direction Outbound -protocol TCP -localPort 8585 -service FalconSLLService -program "C:\Program Files (x86)\Eagle\Falcon SLL\FalconSLL.exe"
-Add-FirewallRuleIfNotExists -displayName "FALCON UPD IN" -direction Inbound -protocol UDP -localPort 8585 -service FalconSLLService -program "C:\Program Files (x86)\Eagle\Falcon SLL\FalconSLL.exe"
-Add-FirewallRuleIfNotExists -displayName "FALCON UDP OUT" -direction Outbound -protocol UDP -localPort 8585 -service FalconSLLService -program "C:\Program Files (x86)\Eagle\Falcon SLL\FalconSLL.exe"
-Add-FirewallRuleIfNotExists -displayName "FIREBIRD TCP IN" -direction Inbound -protocol TCP -localPort 3050 -service FirebirdServerDefaultInstance -program "C:\Program Files\Firebird\Firebird_2_5\bin\fb_inet_server.exe"
-Add-FirewallRuleIfNotExists -displayName "FIREBIRD TCP OUT" -direction Outbound -protocol TCP -localPort 3050 -service FirebirdServerDefaultInstance -program "C:\Program Files\Firebird\Firebird_2_5\bin\fb_inet_server.exe"
-Add-FirewallRuleIfNotExists -displayName "FIREBIRD UPD IN" -direction Inbound -protocol UDP -localPort 3050 -service FirebirdServerDefaultInstance -program "C:\Program Files\Firebird\Firebird_2_5\bin\fb_inet_server.exe"
-Add-FirewallRuleIfNotExists -displayName "FIREBIRD UDP OUT" -direction Outbound -protocol UDP -localPort 3050 -service FirebirdServerDefaultInstance -program "C:\Program Files\Firebird\Firebird_2_5\bin\fb_inet_server.exe"
+Add-FirewallRuleIfNotExists -displayName "FALCON TCP IN" -direction Inbound -protocol TCP -localPort 8585 -service FalconSLLService
+Add-FirewallRuleIfNotExists -displayName "FALCON TCP OUT" -direction Outbound -protocol TCP -localPort 8585 -service FalconSLLService
+Add-FirewallRuleIfNotExists -displayName "FIREBIRD TCP IN" -direction Inbound -protocol TCP -localPort 3050 -service FirebirdServerDefaultInstance
+Add-FirewallRuleIfNotExists -displayName "FIREBIRD TCP OUT" -direction Outbound -protocol TCP -localPort 3050 -service FirebirdServerDefaultInstance
+Remove-NetFirewallRule -DisplayName "FALCONTCP" > $null
+Remove-NetFirewallRule -DisplayName "FALCONUDP" > $null
+Remove-NetFirewallRule -DisplayName "FIREBIRDTCP" > $null
+Remove-NetFirewallRule -DisplayName "FIREBIRDUDP" > $null
+
 
 PAUSE
