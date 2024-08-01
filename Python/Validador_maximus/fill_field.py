@@ -8,7 +8,6 @@ class SpedFieldFiller:
         self.sped_file = sped_file
         self.current_dir = os.path.dirname(os.path.abspath(__file__))
         self.layouts = self.load_layouts()
-        self.output = []
 
     def load_layouts(self):
         layouts = {}
@@ -31,66 +30,53 @@ class SpedFieldFiller:
                     print(f"Erro ao carregar layout {layout_path}: {e}")
         return layouts
 
-    def process_sped_file(self, registro, campo, novo_valor):
-        print(f"Lendo o arquivo SPED {self.sped_file}...")
+    def update_field(self, registro, campo, novo_valor):
+        lines = []
+
         with open(self.sped_file, 'r') as f:
             lines = f.readlines()
-        
-        with concurrent.futures.ThreadPoolExecutor() as executor:
-            futures = [executor.submit(self.process_line, line.strip(), i + 1, registro, campo, novo_valor) for i, line in enumerate(lines)]
-            for future in concurrent.futures.as_completed(futures):
-                future.result()
 
-    def process_line(self, line, line_number, registro, campo, novo_valor):
-        fields = line.split('|')
-        if len(fields) < 2:
-            self.output.append(line)
-            return
+        def process_line(line):
+            fields = line.strip().split('|')
+            if len(fields) < 2:
+                return line
 
-        registro_atual = fields[1].strip()  # Nome do registro (a segunda coluna da linha)
-        if not registro_atual:
-            self.output.append(line)
-            return
-
-        bloco = registro_atual[0]  # Primeiro caractere do nome do registro
-
-        if (bloco, registro_atual) in self.layouts:
-            layout = self.layouts[(bloco, registro_atual)]
+            registro_atual = fields[1].strip()  # Nome do registro (a segunda coluna da linha)
             if registro_atual == registro:
-                if campo > 0 and campo <= len(layout):
-                    # Substitui o valor no campo especificado
-                    fields[campo + 1] = novo_valor  # +1 para ajustar o índice correto
-                    print(f"Substituindo valor na linha {line_number}, campo '{layout[campo - 1]}' com '{novo_valor}'.")
+                bloco = registro_atual[0]  # Primeiro caractere do nome do registro
+                if (bloco, registro_atual) in self.layouts:
+                    layout = self.layouts[(bloco, registro_atual)]
+                    if 1 <= campo <= len(layout):
+                        # Substitui o valor no campo especificado
+                        fields[campo] = novo_valor  # +1 para ajustar o índice correto
+                    else:
+                        print(f"Índice de campo '{campo}' está fora do intervalo para o registro '{registro_atual}'.")
+            return '|'.join(fields) + '\n'
 
-            # Reconstrói a linha SPED com os novos valores
-            updated_line = '|'.join(fields)
-            self.output.append(updated_line)
-        else:
-            self.output.append(line)
+        # Usar ThreadPoolExecutor para processar as linhas em paralelo
+        with concurrent.futures.ThreadPoolExecutor() as executor:
+            updated_lines = list(executor.map(process_line, lines))
 
-    def save_output(self):
-        output_file = os.path.join(self.current_dir, 'output_filled.txt')
-        with open(output_file, 'w') as f:
-            f.write("\n".join(self.output))
-        print(f"Output salvo no arquivo {output_file}")
+        # Reescreve o arquivo SPED com as linhas atualizadas
+        with open(self.sped_file, 'w') as f:
+            f.writelines(updated_lines)
+
+        print(f"Campo no índice '{campo}' no registro '{registro}' foi atualizado com sucesso.")
 
 if __name__ == "__main__":
     current_dir = os.path.dirname(os.path.abspath(__file__))
     config_file = os.path.join(current_dir, 'blocos.csv')
     sped_file = os.path.join(current_dir, 'teste.txt')
 
+    filler = SpedFieldFiller(config_file, sped_file)
+
     # Solicita informações do usuário
     try:
-        registro_input = input("Informe o registro e campos (formato: Registro-Campo): ").strip()
+        registro_input = input("Informe o registro e campo (formato: Registro-Campo): ").strip()
         registro, campo_str = registro_input.split('-')
-        campos = [int(c) for c in campo_str.split(',')]
-        novo_valor = input("Informe o novo valor para os campos: ").strip()
+        campo = int(campo_str.strip())
+        novo_valor = input("Informe o novo valor para o campo: ").strip()
 
-        filler = SpedFieldFiller(config_file, sped_file)
-
-        # Processa o arquivo para cada campo informado
-        for campo in campos:
-            filler.process_sped_file(registro, campo, novo_valor)
-        filler.save_output()
+        filler.update_field(registro, campo, novo_valor)
     except ValueError:
-        print("Formato de entrada inválido. Use o formato: Registro-Campo (exemplo: C170-13,26)")
+        print("Formato de entrada inválido. Use o formato: Registro-Campo (exemplo: C170-13)")
