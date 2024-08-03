@@ -17,7 +17,7 @@ class XMLProcessor(QRunnable):
         self.content_is_tag = content_is_tag
         self.grouping_tag_or_regex = grouping_tag_or_regex
         self.grouping_is_tag = grouping_is_tag
-        self.result = None
+        self.result = []
 
     def run(self):
         if self.grouping_is_tag:
@@ -83,22 +83,11 @@ class XMLExtractorApp(QMainWindow):
     def __init__(self):
         super().__init__()
         self.initUI()
-        
-    def get_resource_path(self, relative_path):
-        if getattr(sys, 'frozen', False):  # check if application is frozen
-            base_path = os.path.dirname(sys.executable)  # type: ignore # PyInstaller creates a temp folder and stores path here
-        else:
-            base_path = os.path.abspath(os.path.dirname(__file__))  # get path of the current script
-
-        real_path = os.path.join(base_path, relative_path)
-        
-        real_path = os.path.normpath(real_path)
-        
-        return real_path
 
     def initUI(self):
         self.setWindowTitle('XML Scrapper')
         self.setGeometry(100, 100, 500, 360)
+        self.setWindowIcon(QIcon('app/xmltoxlsx/resources/icon.ico'))
         
         self.setStyleSheet("""
             QWidget {
@@ -168,12 +157,12 @@ class XMLExtractorApp(QMainWindow):
                 border-radius: 4px;
             }
             QComboBox::down-arrow {
-                image: url(XML/MyApp/icons/arrow-down.svg);
+                image: url(app/xmltoxlsx/resources/arrow-down.svg);
                 width: 10px;
                 height: 10px;
             }
             QComboBox::down-arrow:on {
-                image: url(XML/MyApp/icons/arrow-down-on.svg);
+                image: url(app/xmltoxlsx/resources/arrow-down-on.svg);
             }
         """)
 
@@ -442,16 +431,8 @@ class EditContentWindow(QDialog):
         self.close()
 
 def main():
-    applicationPath = ""
-    if hasattr(sys, 'frozen'):
-        applicationPath = os.path.dirname(sys.executable)
-    else:
-        applicationPath = os.path.dirname(__file__)
-
     app = QApplication(sys.argv)
-    app.setWindowIcon(QIcon(os.path.join(applicationPath, 'icon.ico')))
     window = XMLExtractorApp()
-    window.setWindowIcon(QIcon(os.path.join(applicationPath, 'icon.ico')))
     window.show()
     sys.exit(app.exec())
 

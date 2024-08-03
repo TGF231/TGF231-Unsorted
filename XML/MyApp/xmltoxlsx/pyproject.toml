@@ -1,0 +1,27 @@
+# This project was generated with 0.3.19 using template: https://github.com/beeware/briefcase-template@v0.3.19
+[tool.briefcase]
+project_name = "XML to XLSX"
+bundle = "com.xmltoxlsx"
+version = "0.0.1"
+url = "https://xmltoxlsx.com/xmltoxlsx"
+license.file = "LICENSE"
+author = "Thiago Gomes"
+author_email = "thiago@maximusautomacao.com"
+
+[tool.briefcase.app.xmltoxlsx]
+formal_name = "XML to XLSX"
+description = "This application is intended to analyse the content of XML files for Maximus Automação. The use is limited to company technicians."
+long_description = """More details about the app should go here.
+"""
+sources = [
+    "src/xmltoxlsx",
+]
+test_sources = [
+    "tests",
+]
+requires = [
+    "pyqt6",
+    "bs4",
+    "pandas",
+    "xlsxwriter",
+]
