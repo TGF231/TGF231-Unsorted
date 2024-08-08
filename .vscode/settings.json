@@ -62,6 +62,13 @@
   "C_Cpp.default.compilerPath": "C:\\MinGW\\bin\\gcc.exe",
   "files.associations": {
     "*.sql": "sql",
-    "fstream": "cpp"
+    "fstream": "cpp",
+    "*.tcc": "cpp",
+    "string": "cpp",
+    "istream": "cpp",
+    "deque": "cpp",
+    "vector": "cpp",
+    "iostream": "cpp",
+    "iosfwd": "cpp"
   }
 }

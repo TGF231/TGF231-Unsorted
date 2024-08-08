@@ -38,13 +38,13 @@ script_dir = os.path.dirname(os.path.abspath(__file__))
 
 # Construir os caminhos completos para o PDF e o arquivo de saída
 pdf_filename = 'scrap.pdf'
-output_filename = 'resultado.xlsx'
+output_filename = 'resultadoscrappdf.xlsx'
 
 pdf_path = os.path.join(script_dir, pdf_filename)
 output_path = os.path.join(script_dir, output_filename)
 
 # Lista de palavras-chave para ignorar determinadas linhas
-palavras_chave_para_ignorar = ['Notas', 'Página', 'Empresa', 'CNPJ:', 'Data', 'Emitido']
+palavras_chave_para_ignorar = ['Notas', 'Página', 'Empresa', 'CNPJ:', 'Data', 'Emitido', 'Documentos', 'Fiscais', 'de', 'Saída', 'Ativos', 'V.', 'Desc.', 'CFOP', 'Cliente']
 
 # Extrair texto do PDF
 texto = extract_text_from_pdf(pdf_path)
