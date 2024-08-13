@@ -167,14 +167,6 @@ class XMLExtractorApp(QMainWindow):
                 width: 15px;
                 border-radius: 4px;
             }
-            QComboBox::down-arrow {
-                image: url(XML/MyApp/icons/arrow-down.svg);
-                width: 10px;
-                height: 10px;
-            }
-            QComboBox::down-arrow:on {
-                image: url(XML/MyApp/icons/arrow-down-on.svg);
-            }
         """)
 
         self.help_button = QPushButton('?', self)
