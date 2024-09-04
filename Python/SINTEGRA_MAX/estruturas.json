@@ -1,0 +1,267 @@
+{
+    "10": [
+        {
+            "nome": "Tipo",
+            "inicio": 1,
+            "fim": 2,
+            "tamanho": 2,
+            "formato": "N"
+        },
+        {
+            "nome": "CNPJ",
+            "inicio": 3,
+            "fim": 16,
+            "tamanho": 14,
+            "formato": "N"
+        },
+        {
+            "nome": "Inscrição Estadual",
+            "inicio": 17,
+            "fim": 30,
+            "tamanho": 14,
+            "formato": "X"
+        },
+        {
+            "nome": "Nome do Contribuinte",
+            "inicio": 31,
+            "fim": 65,
+            "tamanho": 35,
+            "formato": "X"
+        },
+        {
+            "nome": "Município",
+            "inicio": 66,
+            "fim": 95,
+            "tamanho": 30,
+            "formato": "X"
+        },
+        {
+            "nome": "Unidade da Federação",
+            "inicio": 96,
+            "fim": 97,
+            "tamanho": 2,
+            "formato": "X"
+        },
+        {
+            "nome": "Fax",
+            "inicio": 98,
+            "fim": 107,
+            "tamanho": 10,
+            "formato": "N"
+        },
+        {
+            "nome": "Data Inicial",
+            "inicio": 108,
+            "fim": 115,
+            "tamanho": 8,
+            "formato": "N"
+        },
+        {
+            "nome": "Data Final",
+            "inicio": 116,
+            "fim": 123,
+            "tamanho": 8,
+            "formato": "N"
+        },
+        {
+            "nome": "Código da Estrutura",
+            "inicio": 124,
+            "fim": 124,
+            "tamanho": 1,
+            "formato": "X"
+        },
+        {
+            "nome": "Código da Natureza",
+            "inicio": 125,
+            "fim": 125,
+            "tamanho": 1,
+            "formato": "X"
+        },
+        {
+            "nome": "Código da Finalidade",
+            "inicio": 126,
+            "fim": 126,
+            "tamanho": 1,
+            "formato": "X"
+        }
+    ],
+    "11": [
+        {
+            "nome": "Tipo",
+            "inicio": 1,
+            "fim": 2,
+            "tamanho": 2,
+            "formato": "N"
+        },
+        {
+            "nome": "Logradouro",
+            "inicio": 3,
+            "fim": 36,
+            "tamanho": 34,
+            "formato": "X"
+        },
+        {
+            "nome": "Número",
+            "inicio": 37,
+            "fim": 41,
+            "tamanho": 5,
+            "formato": "N"
+        },
+        {
+            "nome": "Complemento",
+            "inicio": 42,
+            "fim": 63,
+            "tamanho": 22,
+            "formato": "X"
+        },
+        {
+            "nome": "Bairro",
+            "inicio": 64,
+            "fim": 78,
+            "tamanho": 15,
+            "formato": "X"
+        },
+        {
+            "nome": "CEP",
+            "inicio": 79,
+            "fim": 86,
+            "tamanho": 8,
+            "formato": "N"
+        },
+        {
+            "nome": "Nome do Contato",
+            "inicio": 87,
+            "fim": 114,
+            "tamanho": 28,
+            "formato": "X"
+        },
+        {
+            "nome": "Telefone",
+            "inicio": 115,
+            "fim": 126,
+            "tamanho": 12,
+            "formato": "N"
+        }
+    ],
+    "50": [
+        {
+            "nome": "Tipo",
+            "inicio": 1,
+            "fim": 2,
+            "tamanho": 2,
+            "formato": "N"
+        },
+        {
+            "nome": "CNPJ",
+            "inicio": 3,
+            "fim": 16,
+            "tamanho": 14,
+            "formato": "N"
+        },
+        {
+            "nome": "Inscrição estadual",
+            "inicio": 17,
+            "fim": 30,
+            "tamanho": 14,
+            "formato": "X"
+        },
+        {
+            "nome": "Data de emissão do recebimento",
+            "inicio": 31,
+            "fim": 38,
+            "tamanho": 8,
+            "formato": "N"
+        },
+        {
+            "nome": "Unidade da Federação",
+            "inicio": 39,
+            "fim": 40,
+            "tamanho": 2,
+            "formato": "X"
+        },
+        {
+            "nome": "Modelo",
+            "inicio": 41,
+            "fim": 42,
+            "tamanho": 2,
+            "formato": "N"
+        },
+        {
+            "nome": "Série",
+            "inicio": 43,
+            "fim": 45,
+            "tamanho": 3,
+            "formato": "X"
+        },
+        {
+            "nome": "Número",
+            "inicio": 46,
+            "fim": 51,
+            "tamanho": 6,
+            "formato": "N"
+        },
+        {
+            "nome": "CFOP",
+            "inicio": 52,
+            "fim": 55,
+            "tamanho": 4,
+            "formato": "N"
+        },
+        {
+            "nome": "Emitente",
+            "inicio": 56,
+            "fim": 56,
+            "tamanho": 1,
+            "formato": "X"
+        },
+        {
+            "nome": "Valor total",
+            "inicio": 57,
+            "fim": 69,
+            "tamanho": 13,
+            "formato": "N"
+        },
+        {
+            "nome": "Base de cálculo do ICMS",
+            "inicio": 70,
+            "fim": 82,
+            "tamanho": 13,
+            "formato": "N"
+        },
+        {
+            "nome": "Valor do ICMS",
+            "inicio": 83,
+            "fim": 95,
+            "tamanho": 13,
+            "formato": "N"
+        },
+        {
+            "nome": "Isenta ou não-tributada",
+            "inicio": 96,
+            "fim": 108,
+            "tamanho": 13,
+            "formato": "N"
+        },
+        {
+            "nome": "Outras",
+            "inicio": 109,
+            "fim": 121,
+            "tamanho": 13,
+            "formato": "N"
+        },
+        {
+            "nome": "Alíquota",
+            "inicio": 122,
+            "fim": 125,
+            "tamanho": 4,
+            "formato": "N"
+        },
+        {
+            "nome": "Situação",
+            "inicio": 126,
+            "fim": 126,
+            "tamanho": 1,
+            "formato": "X"
+        }
+    ]
+}
