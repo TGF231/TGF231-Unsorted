@@ -31,11 +31,11 @@ class XMLProcessor(QRunnable):
             root = tree.getroot()
             namespace = {'ns': 'http://www.portalfiscal.inf.br/nfe'}
             results = []
-
+    
             grouping_xpath = './/' + '/'.join([f'ns:{tag}' for tag in self.grouping_tag_or_regex.split(' > ')])
             grouping_elements = root.findall(grouping_xpath, namespaces=namespace)
             grouping_values = [element.text for element in grouping_elements if element is not None]
-
+    
             for grouping_value in grouping_values:
                 result = {self.grouping_tag_or_regex: [grouping_value]}  # Agrupamento como lista de um único valor
                 for tag_or_regex in self.content_tags_or_regexes:
@@ -52,6 +52,7 @@ class XMLProcessor(QRunnable):
                 results.append(result)
             return results
         except Exception as e:
+            print(f"Erro ao processar o arquivo {self.file_path}: {e}")
             return []
 
     def process_by_grouping_regex(self):
