@@ -125,7 +125,7 @@ def display_records_in_tabs(file_path: str, structures: Dict[str, Any], key_fiel
             else:
                 info_label = tk.Label(tab_content_frame, text="", anchor="nw", justify="left", bg="#f0f0f0", relief="solid", borderwidth=1, padx=10, pady=10)
                 info_label.pack(fill="both", expand=True)
-                display_record_info(lines[0], structures[record_type], info_label)
+                display_record_info(lines[0], structures[record_type], info_label, None, None)  # Passe None para os labels não aplicáveis
 
             # Armazenar referência ao info_label e ao Frame para usar na edição e cópia
             tab.info_label = info_label
@@ -141,14 +141,20 @@ def display_record_info(record: str, structure: Dict[str, Any], number_label: tk
             start = field['inicio'] - 1
             end = field['fim']
             value = record[start:end].strip()
-            if field['nome'] == "Número":
+            if field['nome'] == "Número" and number_label:
                 number_label.config(text=f"Número: {value}")
-            elif field['nome'] == "Série":
+            elif field['nome'] == "Série" and serie_label:
                 serie_label.config(text=f"Série: {value}")
-            elif field['nome'] == "Modelo":
+            elif field['nome'] == "Modelo" and modelo_label:
                 modelo_label.config(text=f"Modelo: {value}")
     except Exception as e:
-        number_label.config(text=f"Erro ao processar o registro:\n{e}")
+        if number_label:
+            number_label.config(text=f"Erro ao processar o registro:\n{e}")
+        if serie_label:
+            serie_label.config(text=f"Erro ao processar o registro:\n{e}")
+        if modelo_label:
+            modelo_label.config(text=f"Erro ao processar o registro:\n{e}")
+
 
 
 
