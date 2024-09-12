@@ -26,7 +26,7 @@ function Add-FirewallRuleIfNotExists {
     $firewallRule = Get-NetFirewallRule -DisplayName $displayName -ErrorAction SilentlyContinue
 
     if ($firewallRule) {
-        Write-Output "A regra $displayName já existe"
+        Write-Output "A regra $displayName ja existe"
     }
     else {
         Write-Output "A regra $displayName foi adicionada"
