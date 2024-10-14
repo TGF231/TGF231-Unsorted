@@ -13,16 +13,5 @@ Python/Portal da Nota Fiscal Eletrônica.html
 Python/Portal da Nota Fiscal Eletrônica_files
 build
 dist
-beeware-tutorial
-C++/Testing/dearIMGui
-update_commands_cest_id.sql
-update_commands_cstcofins_id.sql
-update_commands_csticms_id.sql
-update_commands_cstpis_id.sql
-update_commands_ncm_id.sql
-update_commands_produto_bcicms_red.sql
-update_commands_produto_cofins.sql
-update_commands_produto_icms.sql
-update_commands_produto_nat_rec_pis.sql
-update_commands_produto_pis.sql
 first-flet-app
+SINTPLUS/SINTPLUS/__pycache__/

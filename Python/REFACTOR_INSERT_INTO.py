@@ -9,7 +9,7 @@ def read_file(filename):
 
 def extract_insert_data(sql_text):
     # Ajuste no regex para permitir espaços e quebras de linha entre colunas e valores
-    pattern = re.compile(r"INSERT INTO SAIDAS\s*\((.*?)\)\s*VALUES\s*\((.*?)\);", re.DOTALL | re.IGNORECASE)
+    pattern = re.compile(r"INSERT INTO SAIDASITENS\s*\((.*?)\)\s*VALUES\s*\((.*?)\);", re.DOTALL | re.IGNORECASE)
     matches = pattern.findall(sql_text)
     
     if not matches:
@@ -39,12 +39,19 @@ def convert_data(data, new_fields):
         converted_data.append(converted_entry)
     return converted_data
 
+def update_fields(data, fields_values):
+    for entry in data:
+        for field, value in fields_values.items():
+            if field in entry:
+                entry[field] = value
+    return data
+
 def save_to_file(data, filename, fields):
     with open(filename, 'w', encoding='utf-8') as txtfile:
         for entry in data:
             columns = ', '.join(fields)
-            values = ', '.join(f"'{entry[field]}'" if entry[field] is not None else 'NULL' for field in fields)
-            insert_statement = f"INSERT INTO SAIDAS ({columns}) VALUES ({values});"
+            values = ', '.join(f"'{entry[field]}'" if entry[field] is not None and entry[field].upper() != 'NULL' else 'NULL' for field in fields)
+            insert_statement = f"INSERT INTO SAIDASITENS ({columns}) VALUES ({values});"
             txtfile.write(insert_statement + "\n")
 
 def copy_to_clipboard(content):
@@ -99,9 +106,20 @@ def main():
         print("Nenhum dado foi convertido.")
     else:
         print("Dados convertidos com sucesso.")
+        
+    # Fields and values to update
+    fields_values = {
+    #    'CONSOLIDADO': '0',
+    #    'SAIDAS_ID_ERP': 'NULL',
+    #    'NFE_STATUS': '2'
+        # Adicione mais campos e valores conforme necessário
+    }
+
+    # Update the extracted data with the new field values
+    updated_data = update_fields(converted_data, fields_values)
     
     # Save the converted data to an output file
-    save_to_file(converted_data, output_filename, new_fields)
+    save_to_file(updated_data, output_filename, new_fields)
     
     # Copy the output content to the clipboard
     output_content = read_file(output_filename)

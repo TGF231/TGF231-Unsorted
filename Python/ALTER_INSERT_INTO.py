@@ -54,6 +54,7 @@ def main():
     # Fields and values to update (you can modify this dictionary as needed)
     fields_values = {
         'CONSOLIDADO': '-1',
+        'SAIDAS_ID_ERP': '8217',
         'NFE_STATUS': '2'
         # Add more fields and values as needed
     }

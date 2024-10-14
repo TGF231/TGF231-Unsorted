@@ -19,7 +19,7 @@ def convert_insert_to_update(insert_sql, primary_key):
     values_list = values_part.split(',')
 
     # Montando a instrução UPDATE
-    table_name = "SAIDAS"
+    table_name = "SAIDASITENS"
     update_sql = f"UPDATE {table_name} SET "
 
     # Recuperando os campos da instrução original
@@ -74,7 +74,7 @@ def main():
     insert_sql = read_insert_statement(input_file)
     
     # Definindo a chave primária
-    primary_key = "SAIDAS_ID"
+    primary_key = "SAIDASITENS_ID"
     
     # Convertendo INSERT INTO para UPDATE
     update_sql = convert_insert_to_update(insert_sql, primary_key)

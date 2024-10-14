@@ -11,7 +11,7 @@ def split_xml(file_name):
     os.makedirs(output_dir, exist_ok=True)
 
     # Abrir e ler o arquivo de texto
-    with open(file_path, 'r', encoding='utf-8') as file:
+    with open(file_path, 'r') as file:
         content = file.read()
 
     # Regex para encontrar blocos de XML

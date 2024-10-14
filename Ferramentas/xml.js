@@ -2,9 +2,9 @@ const xmlFileInput = document.getElementById('xmlFileInput');
 const label = document.querySelector('.file-label');
 const span = label.querySelector('span');
 const aliqtrib = parseFloat(document.getElementById('aliqtribInput').value);
-const originalInnerHTML = span.innerHTML;
 
-// Defina a altura inicial para 10svh
+
+// Altura inicial para 10svh
 label.style.height = '10svh';
 
 // Função para atualizar a altura
@@ -21,13 +21,15 @@ function delay(callback, delayTime) {
 	setTimeout(callback, delayTime);
 }
 
-// Adicione um ouvinte de eventos para capturar a seleção de arquivo no elemento de entrada de arquivo
+// Ouvinte de eventos para capturar a seleção de arquivo no elemento de entrada de arquivo
 xmlFileInput.addEventListener('change', function () {
 	handleChange(xmlFileInput.files);
 });
 
 // Função para tratar a seleção de arquivo
 function handleChange(files) {
+	const span = document.getElementById('file-span');
+
 	if (files.length > 0) {
 		let fileListText;
 
@@ -38,7 +40,7 @@ function handleChange(files) {
 			fileListText = 'ARQUIVO SELECIONADO: ' + files[0].name;
 		}
 
-		// Atualize o HTML do rótulo com o texto apropriado
+		// InnerHTML do rótulo com o texto apropriado
 		span.innerHTML = fileListText;
 
 		// Atualize a altura para '8svh' após a seleção de arquivo
@@ -53,17 +55,11 @@ function handleChange(files) {
 			// Caso contrário, mantenha o tamanho de fonte padrão
 			updateFontSize('22pt');
 		}
-	} else {
-		span.innerHTML = 'CLIQUE PARA SELECIONAR SEU(S) XML(S)';
-
-		// Restaure a altura padrão (60px) após a remoção do arquivo
-		updateHeight('60px');
-		// Restaure o tamanho de fonte padrão
-		updateFontSize('22pt');
 	}
 }
 
-// Adicione ouvintes de eventos para permitir arrastar e soltar na área do rótulo
+
+// Ouvintes de eventos para permitir arrastar e soltar na área do rótulo
 label.addEventListener('dragenter', function (e) {
 	e.preventDefault();
 	e.stopPropagation();
@@ -99,10 +95,10 @@ label.addEventListener('drop', function (e) {
 
 	const droppedFiles = e.dataTransfer.files;
 
-	// Atualize a altura para '300px' após o processamento dos arquivos
+	// Atualize a altura para '60px' após o processamento dos arquivos
 	updateHeight('60px');
 
-	// Atualize a função 'change' para ser chamada aqui também com os arquivos soltos
+	// Atualize a função 'change' para ser chamada com os arquivos soltos
 	handleChange(droppedFiles);
 });
 

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="xmllist.css">
+    <title>Manipulação de XML</title>
+</head>
+<body>
+    <input type="file" id="fileInput" multiple />
+    <button id="testButton">Testar Leitura</button>
+    <form id="formGrupos">
+        <label><input type="checkbox" name="grupo" value="Cabeçalho"> Cabeçalho</label><br>
+        <label><input type="checkbox" name="grupo" value="Produto"> Produto</label><br>
+        <label><input type="checkbox" name="grupo" value="ICMS"> ICMS</label><br>
+        <label><input type="checkbox" name="grupo" value="PIS/COFINS"> PIS/COFINS</label><br>
+        <label><input type="checkbox" name="grupo" value="Transporte"> Transporte</label><br>
+        <button type="button" onclick="processarGrupos()">Processar Grupos</button>
+    </form>
+    <script src="xmllist.js"></script>
+    <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+
+</body>
+</html>
