@@ -74,6 +74,7 @@ xpath_map = {
     'Desconto': 'ns:prod/ns:vDesc',
     'Origem ICMS': 'ns:imposto/ns:ICMS/*/ns:orig',
     'CST ICMS': ' ns:imposto/ns:ICMS/*/ns:CST',
+    'CFOP': 'ns:prod/ns:CFOP',
     'BC ICMS': 'ns:imposto/ns:ICMS/*/ns:vBC',
     'Aliq ICMS': 'ns:imposto/ns:ICMS/*/ns:pICMS',
     'Valor ICMS': 'ns:imposto/ns:ICMS/*/ns:vICMS',
