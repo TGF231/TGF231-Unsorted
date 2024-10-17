@@ -9,108 +9,124 @@ def EmptyValue(valor):
 
 def corrigir_C170(sped_lines, df_excel):
     sped_modificado = []
-    nf_atual = None  # Para rastrear o registro |C100| corrente
-    modelo_atual = None  # Para rastrear o modelo da NF atual
-    modificando = False  # Controla se estamos dentro de um grupo C100/C170/C175
-    totalizadores = {
-        'VL_MERC': 0.0, 'VL_DESC': 0.0, 'VL_PIS': 0.0, 'VL_COFINS': 0.0
-    }
-    encontrou_c170 = False  # Indicador para saber se há registros C170 para uma NF
+    c100_anterior = None  # Para armazenar o registro C100 anterior
+    nf_atual = 0
+    modelo_atual = 0
+    modificando = False
+    totalizadores = {'VL_MERC': 0.0, 'VL_DESC': 0.0, 'VL_PIS': 0.0, 'VL_COFINS': 0.0}
+    encontrou_c170 = False
 
     for idx, line in enumerate(sped_lines):
-        split_line = line.split('|')
+        split_line = line.strip().split('|')
+
+        if len(split_line) < 2:
+            # Linha inválida ou vazia, ignorar
+            continue
 
         # Detecta o início de um novo bloco C100
         if split_line[1] == 'C100':
-            # Se houver um C100 anterior com registros C170, atualizar seus totalizadores
-            if encontrou_c170:
-                split_line[16] = f"{totalizadores['VL_MERC']:.2f}".replace('.', ',')  # VL_MERC
-                split_line[14] = f"{totalizadores['VL_DESC']:.2f}".replace('.', ',')  # VL_DESC
-                split_line[26] = f"{totalizadores['VL_PIS']:.2f}".replace('.', ',')  # VL_PIS
-                split_line[27] = f"{totalizadores['VL_COFINS']:.2f}".replace('.', ',')  # VL_COFINS
+            # Atualizar o C100 anterior, se houver
+            if c100_anterior:
+                if encontrou_c170:
+                    c100_anterior[16] = f"{totalizadores['VL_MERC']:.2f}".replace(
+                        '.', ',')  # VL_MERC
+                    c100_anterior[14] = f"{totalizadores['VL_DESC']:.2f}".replace(
+                        '.', ',')  # VL_DESC
+                    c100_anterior[26] = f"{
+                        totalizadores['VL_PIS']:.2f}".replace('.', ',')  # VL_PIS
+                    c100_anterior[27] = f"{totalizadores['VL_COFINS']:.2f}".replace(
+                        '.', ',')  # VL_COFINS
 
-            # Adicionar o C100 modificado ou inalterado ao sped_modificado
-            sped_modificado.append('|'.join(split_line))
+                sped_modificado.append('|'.join(c100_anterior))
+            # Resetar totalizadores e indicadores
+            totalizadores = {'VL_MERC': 0.0, 'VL_DESC': 0.0, 'VL_PIS': 0.0, 'VL_COFINS': 0.0}
+            encontrou_c170 = False
 
-            # Resetar totalizadores e o indicador de C170 para a nova NF
-            totalizadores = {
-                'VL_MERC': 0.0, 'VL_DESC': 0.0, 'VL_PIS': 0.0, 'VL_COFINS': 0.0
-            }
+            # Armazenar o novo C100
+            c100_anterior = split_line.copy()
             nf_atual = split_line[8]
-            modelo_atual = split_line[5]  # Modelo da NF está na posição 5
+            modelo_atual = split_line[5]
             modificando = not df_excel[
-                (df_excel['N NF'] == int(nf_atual))
-                & (df_excel['Modelo'] == int(modelo_atual))
+                (df_excel['N NF'] == int(nf_atual)) & (
+                    df_excel['Modelo'] == int(modelo_atual))
             ].empty
-            encontrou_c170 = False  # Resetar o indicador para a nova NF
-            continue  # Pular a adição imediata do C100
 
-        # Verificar se estamos modificando o bloco corrente
-        if modificando and split_line[1] == 'C170':
-            codigo_produto = split_line[3].replace(
-                ',', '').strip()  # Limpar o código do produto
+        elif modificando and split_line[1] == 'C170':
+            codigo_produto = split_line[3].replace(',', '').strip()
 
-            # Tentar converter o código para inteiro, ignorar se não for possível
             try:
                 codigo_produto_int = int(codigo_produto)
             except ValueError:
-                # Mantém a linha inalterada se não for possível
+                # Manter a linha inalterada se não for possível converter
                 sped_modificado.append(line)
                 continue
 
-            # Filtrar as linhas da planilha com base na NF, Modelo e Código do Produto
-            linhas_excel = df_excel[
+            # Filtrar a linha do Excel correspondente
+            linha_excel = df_excel[
                 (df_excel['N NF'] == int(nf_atual)) &
                 (df_excel['Modelo'] == int(modelo_atual)) &
                 (df_excel['Código'] == codigo_produto_int)
             ]
 
-            AL_PIS = '0,6500'
-            AL_COFINS = '3,0000'
+            if not linha_excel.empty:
+                linha_excel = linha_excel.iloc[0]
 
-            # Iterar por cada linha do Excel correspondente ao registro
-            for _, linha_excel in linhas_excel.iterrows():
                 CST_PIS = EmptyValue(linha_excel['CST PIS'])
                 CST_COFINS = EmptyValue(linha_excel['CST COFINS'])
                 BC_PIS = EmptyValue(linha_excel['BC PIS'])
                 BC_COFINS = EmptyValue(linha_excel['BC COFINS'])
                 VL_PIS = EmptyValue(linha_excel['VL PIS'])
                 VL_COFINS = EmptyValue(linha_excel['VL COFINS'])
+                AL_PIS = '0,6500'
+                AL_COFINS = '3,0000'
 
                 # Acumular os valores para o C100
                 with contextlib.suppress(ValueError):
-                    # VL_ITEM
                     totalizadores['VL_MERC'] += float(
                         split_line[7].replace(',', '.'))
-                    # VL_DESC
+                with contextlib.suppress(ValueError):
                     totalizadores['VL_DESC'] += float(
                         split_line[8].replace(',', '.'))
-                    # VL_PIS
+                with contextlib.suppress(ValueError):
                     totalizadores['VL_PIS'] += float(
                         split_line[30].replace(',', '.'))
-                    # VL_COFINS
+                with contextlib.suppress(ValueError):
                     totalizadores['VL_COFINS'] += float(
                         split_line[36].replace(',', '.'))
 
-                # Marcar que foi encontrado um registro C170
                 encontrou_c170 = True
 
-            # Atualizar o registro C170
-            split_line[25] = str(CST_PIS)
-            split_line[26] = str(BC_PIS)
-            split_line[27] = AL_PIS
-            split_line[30] = str(VL_PIS)
-            split_line[31] = str(CST_COFINS)
-            split_line[32] = str(BC_COFINS)
-            split_line[33] = AL_COFINS
-            split_line[36] = str(VL_COFINS)
+                # Atualizar o registro C170
+                split_line[25] = str(CST_PIS)
+                split_line[26] = str(BC_PIS)
+                split_line[27] = AL_PIS
+                split_line[30] = str(VL_PIS)
+                split_line[31] = str(CST_COFINS)
+                split_line[32] = str(BC_COFINS)
+                split_line[33] = AL_COFINS
+                split_line[36] = str(VL_COFINS)
 
-            # Recombinar a linha modificada para cada item
-            sped_modificado.append('|'.join(split_line))
-
+                sped_modificado.append('|'.join(split_line))
+            else:
+                # Manter a linha inalterada se não encontrar correspondência
+                sped_modificado.append(line)
         else:
-            # Manter a linha sem modificação
-            sped_modificado.append(line)
+            # Manter a linha inalterada
+            if split_line[1] != 'C100':
+                sped_modificado.append(line)
+
+    # Após o loop, não esquecer de processar o último C100
+    if c100_anterior:
+        if encontrou_c170:
+            c100_anterior[16] = f"{totalizadores['VL_MERC']:.2f}".replace(
+                '.', ',')  # VL_MERC
+            c100_anterior[14] = f"{totalizadores['VL_DESC']:.2f}".replace(
+                '.', ',')  # VL_DESC
+            c100_anterior[26] = f"{totalizadores['VL_PIS']                                   :.2f}".replace('.', ',')  # VL_PIS
+            c100_anterior[27] = f"{totalizadores['VL_COFINS']:.2f}".replace(
+                '.', ',')  # VL_COFINS
+
+        sped_modificado.append('|'.join(c100_anterior))
 
     return sped_modificado
 
