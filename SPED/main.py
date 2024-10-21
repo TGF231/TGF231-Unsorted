@@ -95,24 +95,22 @@ class SPEDApp:
             # Não permitir edição dos outros campos (ID e Tipo)
             messagebox.showwarning("Aviso", "Não é possível editar este campo.")
 
+
     def load_sped(self):
         # Abrir diálogo para selecionar o arquivo SPED
-        file_path = filedialog.askopenfilename(title="Selecione o arquivo SPED", filetypes=[("Arquivos TXT", "*.txt"), ("Todos os Arquivos", "*.*")])
+        file_path = filedialog.askopenfilename(title="Selecione o arquivo SPED", filetypes=[
+                                               ("SPED", "*.txt"), ("Todos os Arquivos", "*.*")])
         if file_path:
             # Limpar tabela e banco de dados
             self.clear_table()
-            cursor = self.conn.cursor()
-            # Deletar dados das tabelas
-            cursor.execute("DELETE FROM hierarchy")
-            cursor.execute("DELETE FROM C100")
-            cursor.execute("DELETE FROM C170")
-            # Adicione outros comandos DELETE para as tabelas adicionais
-            self.conn.commit()
+            # Recriar as tabelas
+            create_tables(self.conn)
             # Carregar o arquivo SPED
             load_sped_file(file_path, self.conn)
             messagebox.showinfo("Sucesso", "Arquivo SPED carregado com sucesso.")
             # Habilita o botão após carregar o arquivo
             self.run_button['state'] = 'normal'
+
 
     def run_script(self):
         script_name = self.script_var.get()
@@ -121,6 +119,7 @@ class SPEDApp:
         else:
             messagebox.showwarning("Aviso", "Script não implementado.")
 
+
     def display_records(self):
         self.clear_table()
         cursor = self.conn.cursor()
@@ -128,20 +127,31 @@ class SPEDApp:
         cursor.execute(
             "SELECT id, record_type, parent_id FROM hierarchy ORDER BY order_id")
         records = cursor.fetchall()
+        # Adicione outros nomes de tabelas válidas conforme necessário
+        valid_tables = {'C100', 'C170'}
         for record in records:
             record_id, record_type, parent_id = record
-            # Obter os campos específicos do registro
-            cursor.execute(f"SELECT * FROM {record_type} WHERE id = ?", (record_id,))
-            record_data = cursor.fetchone()
-            if record_data:
-                # Convertendo os dados do registro em uma string para exibição
-                record_fields = record_data[1:]  # Ignora o campo ID
-                record_content = ', '.join(str(field) for field in record_fields)
-                display_data = [record_id, record_type, record_content]
-                self.tree.insert('', tk.END, values=display_data)
+            # Verificar se record_type é um nome de tabela válido
+            if record_type in valid_tables:
+                # Obter os campos específicos do registro
+                cursor.execute(
+                    f"SELECT * FROM {record_type} WHERE ID = ?", (record_id,))
+                record_data = cursor.fetchone()
+                if record_data:
+                    # Convertendo os dados do registro em uma string para exibição
+                    record_fields = record_data[1:]  # Ignora o campo ID
+                    record_content = ', '.join(str(field)
+                    for field in record_fields)
+                    display_data = [record_id, record_type, record_content]
+                    self.tree.insert('', tk.END, values=display_data)
+                else:
+                    # Caso não haja dados específicos, exibir apenas ID e Tipo
+                    display_data = [record_id, record_type, '']
+                    self.tree.insert('', tk.END, values=display_data)
             else:
-                # Caso não haja dados específicos, exibir apenas ID e Tipo
-                display_data = [record_id, record_type, '']
+                # Tratar tipos de registro inválidos
+                display_data = [record_id, record_type,
+                                'Tipo de registro desconhecido']
                 self.tree.insert('', tk.END, values=display_data)
 
     def clear_table(self):

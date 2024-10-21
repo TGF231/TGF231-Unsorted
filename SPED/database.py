@@ -10,27 +10,36 @@ def create_connection(db_file):
 
 
 def create_tables(conn):
+    drop_tables(conn)
     create_table_hierarchy(conn)
     create_table_C100(conn)
     create_table_C170(conn)
+    # Adicione outras tabelas conforme necessário
 
 
-def get_hierarchy_level(record_type):
-    return len(record_type.strip())
+def drop_tables(conn):
+    cursor = conn.cursor()
+    cursor.execute("DROP TABLE IF EXISTS HIERARCHY")
+    cursor.execute("DROP TABLE IF EXISTS C100")
+    cursor.execute("DROP TABLE IF EXISTS C170")
+    # Adicione outros comandos DROP TABLE para as tabelas adicionais
+    conn.commit()
+
 
 def create_table_hierarchy(conn):
     sql_create_hierarchy_table = """
     CREATE TABLE IF NOT EXISTS HIERARCHY (
-        ID INTEGER PRIMARY KEY AUTOINCREMENT,
+        ID INTEGER PRIMARY KEY,
         RECORD_TYPE TEXT NOT NULL,
         PARENT_ID INTEGER,
         ORDER_ID INTEGER NOT NULL,
         FOREIGN KEY(PARENT_ID) REFERENCES HIERARCHY(ID)
-    )
+    );
     """
     cursor = conn.cursor()
     cursor.execute(sql_create_hierarchy_table)
     conn.commit()
+
 
 def create_table_C100(conn):
     sql_create_C100_table = """
@@ -112,6 +121,7 @@ def create_table_C170(conn):
         ALIQ_COFINS_REAIS REAL,
         VL_COFINS REAL,
         COD_CTA TEXT,
+        VL_ABAT_NT REAL,
         FOREIGN KEY(ID) REFERENCES HIERARCHY(ID)
     );
     """
