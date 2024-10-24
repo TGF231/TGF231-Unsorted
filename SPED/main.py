@@ -3,19 +3,23 @@
 import tkinter as tk
 from tkinter import ttk
 from tkinter import filedialog, messagebox
-import os
 from database import create_connection, create_tables
 from scripts import load_sped_file #type: ignore
+import multiprocessing
 
 
 class SPEDApp:
     def __init__(self, root):
         self.root = root
         self.root.title("SPED Tools")
-        self.db_file = "spedtest.db"
+        self.root.geometry("800x600")  # Define o tamanho inicial da janela
+        # Impede o redimensionamento automático
+        #self.root.resizable(False, False)
+        self.db_file = "sped.db"
         self.conn = create_connection(self.db_file)
         create_tables(self.conn)
         self.create_widgets()
+        
 
     def create_widgets(self):
         # Frame para os botões
@@ -35,82 +39,77 @@ class SPEDApp:
         self.script_combobox.current(0)
         self.script_combobox.pack(side=tk.LEFT, padx=5)
 
-        self.run_button = ttk.Button(button_frame, text="Executar Script", command=self.run_script)
+        self.run_button = ttk.Button(
+            button_frame, text="Executar Script", command=self.run_script)
         self.run_button.pack(side=tk.LEFT)
-        self.run_button['state'] = 'disabled'  # Desabilita o botão inicialmente
+        # Desabilita o botão inicialmente
+        self.run_button['state'] = 'disabled'
 
-        # Frame para a tabela
-        table_frame = ttk.Frame(self.root)
-        table_frame.pack(fill=tk.BOTH, expand=True)
+        # Notebook para as abas
+        self.notebook = ttk.Notebook(self.root)
+        self.notebook.pack(fill=tk.BOTH, expand=True)
 
-        # Criar a árvore para exibir a tabela
-        self.tree = ttk.Treeview(table_frame, columns=('ID', 'Tipo', 'Conteúdo'), show='headings')
-        self.tree.heading('ID', text='ID')
-        self.tree.heading('Tipo', text='Tipo')
-        self.tree.heading('Conteúdo', text='Conteúdo')
-        self.tree.column('ID', width=50)
-        self.tree.column('Tipo', width=50)
-        self.tree.column('Conteúdo', width=500)
-        self.tree.pack(fill=tk.BOTH, expand=True)
-        
-        # Eventos para tornar a árvore editável
-        self.tree.bind('<Double-1>', self.on_double_click)
-    
-    def on_double_click(self, event):
-        item_id = self.tree.focus()
-        column = self.tree.identify_column(event.x)
-        column_index = int(column.replace('#', '')) - 1
-        if column_index >= 0:
-            # Obter os valores da linha selecionada
-            values = self.tree.item(item_id, 'values')
-            record_id = values[0]
-            record_type = values[1]
-            self.edit_item(item_id, column_index, record_id, record_type)
-    
-    def edit_item(self, item_id, column_index, record_id, record_type):
-        x, y, width, height = self.tree.bbox(item_id, f'#{column_index+1}')
-        entry = tk.Entry(self.tree)
-        entry.place(x=x, y=y, width=width, height=height)
-        current_value = self.tree.item(item_id, 'values')[column_index]
-        entry.insert(0, current_value)
-        entry.focus_set()
-
-        def on_focus_out(event):
-            new_value = entry.get()
-            self.tree.set(item_id, column=f'#{column_index+1}', value=new_value)
-            entry.destroy()
-            # Atualizar no banco de dados
-            self.update_record(record_id, record_type, column_index, new_value)
-
-        entry.bind('<FocusOut>', on_focus_out)
-
-    def update_record(self, record_id, record_type, column_index, new_value):
-        if column_index == 2:
-            # Atualizar o conteúdo do registro específico
-            # Aqui você precisará implementar a lógica para atualizar o campo correto
-            # Isso varia dependendo do tipo de registro
-            # Por simplicidade, vamos exibir uma mensagem informando que a edição não está implementada
-            messagebox.showinfo("Aviso", "Edição de registros não implementada.")
-        else:
-            # Não permitir edição dos outros campos (ID e Tipo)
-            messagebox.showwarning("Aviso", "Não é possível editar este campo.")
+        # Dicionário para armazenar as Treeviews de cada aba
+        self.treeviews = {}
 
 
     def load_sped(self):
         # Abrir diálogo para selecionar o arquivo SPED
         file_path = filedialog.askopenfilename(title="Selecione o arquivo SPED", filetypes=[
-                                               ("SPED", "*.txt"), ("Todos os Arquivos", "*.*")])
+                                               ("Arquivos TXT", "*.txt"), ("Todos os Arquivos", "*.*")])
         if file_path:
-            # Limpar tabela e banco de dados
-            self.clear_table()
-            # Recriar as tabelas
-            create_tables(self.conn)
-            # Carregar o arquivo SPED
-            load_sped_file(file_path, self.conn)
-            messagebox.showinfo("Sucesso", "Arquivo SPED carregado com sucesso.")
-            # Habilita o botão após carregar o arquivo
-            self.run_button['state'] = 'normal'
+            # Desabilitar botões
+            self.run_button['state'] = 'disabled'
+            self.load_button['state'] = 'disabled' #type: ignore
 
+            # Limpar notebook e banco de dados
+            self.clear_notebook()
+            create_tables(self.conn)  # Recria as tabelas
+
+            # Mostrar a barra de progresso
+            self.progress.pack(side=tk.BOTTOM, fill=tk.X) #type: ignore
+            self.progress.start()  # type: ignore
+
+            # Criar um Pipe para comunicação entre processos
+            parent_conn, child_conn = multiprocessing.Pipe()
+
+            # Iniciar o processo filho para carregar o arquivo SPED
+            self.process = multiprocessing.Process(
+                target=load_sped_process, args=(file_path, child_conn)) #type: ignore
+            self.process.start()
+
+            # Monitorar o processo filho
+            self.root.after(100, lambda: self.check_process(parent_conn)) #type: ignore
+
+    def on_load_complete(self, success=True, error_msg=None):
+            # Ocultar a barra de progresso
+        self.progress.stop() 
+        self.progress.pack_forget()
+
+        # Reabilitar botões
+        self.run_button['state'] = 'normal'
+        self.load_button['state'] = 'normal'
+
+        if success:
+            messagebox.showinfo(
+                "Sucesso", "Arquivo SPED carregado com sucesso.")
+        else:
+            messagebox.showerror(
+                "Erro", f"Erro ao carregar o arquivo SPED: {error_msg}")
+
+    def check_process(self, parent_conn):
+        if parent_conn.poll():
+            # Recebeu uma mensagem do processo filho
+            msg = parent_conn.recv()
+            if msg == 'success':
+                self.on_load_complete(success=True)  # type: ignore
+            elif msg.startswith('error:'):
+                error_msg = msg[6:]
+                self.on_load_complete(
+                    success=False, error_msg=error_msg)  # type: ignore
+        else:
+            # Continuar monitorando
+            self.root.after(100, lambda: self.check_process(parent_conn))
 
     def run_script(self):
         script_name = self.script_var.get()
@@ -121,42 +120,67 @@ class SPEDApp:
 
 
     def display_records(self):
-        self.clear_table()
+        self.clear_notebook()
         cursor = self.conn.cursor()
-        # Recuperar os registros mantendo a ordem
-        cursor.execute(
-            "SELECT id, record_type, parent_id FROM hierarchy ORDER BY order_id")
-        records = cursor.fetchall()
-        # Adicione outros nomes de tabelas válidas conforme necessário
-        valid_tables = {'C100', 'C170'}
-        for record in records:
-            record_id, record_type, parent_id = record
-            # Verificar se record_type é um nome de tabela válido
-            if record_type in valid_tables:
-                # Obter os campos específicos do registro
-                cursor.execute(
-                    f"SELECT * FROM {record_type} WHERE ID = ?", (record_id,))
-                record_data = cursor.fetchone()
-                if record_data:
-                    # Convertendo os dados do registro em uma string para exibição
-                    record_fields = record_data[1:]  # Ignora o campo ID
-                    record_content = ', '.join(str(field)
-                    for field in record_fields)
-                    display_data = [record_id, record_type, record_content]
-                    self.tree.insert('', tk.END, values=display_data)
-                else:
-                    # Caso não haja dados específicos, exibir apenas ID e Tipo
-                    display_data = [record_id, record_type, '']
-                    self.tree.insert('', tk.END, values=display_data)
-            else:
-                # Tratar tipos de registro inválidos
-                display_data = [record_id, record_type,
-                                'Tipo de registro desconhecido']
-                self.tree.insert('', tk.END, values=display_data)
+        # Obter todos os tipos de registros válidos
+        cursor.execute("SELECT DISTINCT RECORD_TYPE FROM HIERARCHY")
+        record_types = [row[0] for row in cursor.fetchall()]
+        # Adicione outros tipos conforme necessário
+        valid_tables = set(record_types) & {'C100', 'C170'}
+
+        for record_type in valid_tables:
+            # Criar uma aba para cada tipo de registro
+            frame = ttk.Frame(self.notebook)
+            self.notebook.add(frame, text=record_type)
+            # Obter os nomes das colunas da tabela
+            cursor.execute(f"PRAGMA table_info({record_type})")
+            columns_info = cursor.fetchall()
+            columns = [info[1]
+                       for info in columns_info]  # info[1] é o nome da coluna
+
+            # Criar a Treeview dentro do frame
+            tree = ttk.Treeview(frame, columns=columns, show='headings')
+            for col in columns:
+                tree.heading(col, text=col)
+                tree.column(col, width=100, anchor='center',
+                            stretch=False)  # Definir stretch=False
+
+            # Configurar as barras de rolagem
+            h_scrollbar = ttk.Scrollbar(
+                frame, orient=tk.HORIZONTAL, command=tree.xview)
+            v_scrollbar = ttk.Scrollbar(
+                frame, orient=tk.VERTICAL, command=tree.yview)
+            tree.configure(xscrollcommand=h_scrollbar.set,
+                           yscrollcommand=v_scrollbar.set)
+
+            # Layout usando grid
+            tree.grid(row=0, column=0, sticky='nsew')
+            v_scrollbar.grid(row=0, column=1, sticky='ns')
+            h_scrollbar.grid(row=1, column=0, sticky='ew')
+
+            # Configurar a expansão do frame
+            frame.grid_rowconfigure(0, weight=1)
+            frame.grid_columnconfigure(0, weight=1)
+
+            # Armazenar a Treeview no dicionário
+            self.treeviews[record_type] = tree
+
+            # Recuperar e inserir os dados na Treeview
+            cursor.execute(f"SELECT * FROM {record_type}")
+            records = cursor.fetchall()
+            for record in records:
+                tree.insert('', tk.END, values=record)
+
+
+    def clear_notebook(self):
+        # Remove todas as abas do notebook
+        for tab in self.notebook.tabs():
+            self.notebook.forget(tab)
+        # Limpa o dicionário de treeviews
+        self.treeviews.clear()
 
     def clear_table(self):
-        for item in self.tree.get_children():
-            self.tree.delete(item)
+        self.clear_notebook()
 
 
 def main():

@@ -20,20 +20,37 @@ def get_hierarchy_level(record_type):
 
 def insert_record(cursor, record_type, record_id, fields):
     if record_type == 'C100':
-        # ... código para C100 ...
-        pass
-    elif record_type == 'C170':
         fields = remove_empty_fields(fields)
-        data_fields = fields[1:]  # fields[0] é 'C170'
-        total_fields_expected = 36  # Número total de campos após REG
-        missing_fields = total_fields_expected - \
-            len(data_fields[1:])  # Exclui o campo REG
+        data_fields = fields[1:]  # Exclui o campo 'REG' (fields[0])
+        total_fields_expected = 28  # Número de campos após o 'REG'
+        missing_fields = total_fields_expected - len(data_fields)
         if missing_fields > 0:
             data_fields.extend([None] * missing_fields)
-        if len(data_fields[1:]) != total_fields_expected:
+        if len(data_fields) != total_fields_expected:
+            raise ValueError(f"O registro C100 esperado contém {
+                             total_fields_expected} campos, mas {len(data_fields)} foram encontrados.")
+        values = (record_id,) + tuple(data_fields)
+        cursor.execute(
+            """
+            INSERT INTO C100 (ID, IND_OPER, IND_EMIT, COD_PART, COD_MOD, COD_SIT, SER, NUM_DOC, CHV_NFE, DT_DOC,
+                              DT_E_S, VL_DOC, IND_PGTO, VL_DESC, VL_ABAT_NT, VL_MERC, IND_FRT, VL_FRT, VL_SEG,
+                              VL_OUT_DA, VL_BC_ICMS, VL_ICMS, VL_BC_ICMS_ST, VL_ICMS_ST, VL_IPI, VL_PIS, VL_COFINS,
+                              VL_PIS_ST, VL_COFINS_ST)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            values
+        )
+    elif record_type == 'C170':
+        fields = remove_empty_fields(fields)
+        data_fields = fields[1:]  # Exclui o campo 'REG' (fields[0])
+        total_fields_expected = 36  # Número de campos após o 'REG'
+        missing_fields = total_fields_expected - len(data_fields)
+        if missing_fields > 0:
+            data_fields.extend([None] * missing_fields)
+        if len(data_fields) != total_fields_expected:
             raise ValueError(f"O registro C170 esperado contém {
-                             total_fields_expected} campos, mas {len(data_fields[1:])} foram encontrados.")
-        values = (record_id,) + tuple(data_fields[1:])  # Exclui o campo REG
+                             total_fields_expected} campos, mas {len(data_fields)} foram encontrados.")
+        values = (record_id,) + tuple(data_fields)
         cursor.execute(
             """
             INSERT INTO C170 (ID, NUM_ITEM, COD_ITEM, DESCR_COMPL, QTD, UNID, VL_ITEM, VL_DESC, IND_MOV, CST_ICMS,
@@ -46,6 +63,7 @@ def insert_record(cursor, record_type, record_id, fields):
             values
         )
     else:
+        # Trate outros tipos de registros conforme necessário
         pass
 
 
@@ -83,3 +101,18 @@ def load_sped_file(file_path, conn):
                     order_id += 1
 
     conn.commit()
+    
+
+def load_sped_process(file_path, conn_pipe):
+    try:
+        # Criar uma nova conexão com o banco de dados no processo filho
+        conn = sqlite3.connect('sped.db')  # type: ignore
+        load_sped_file(file_path, conn)
+        conn.close()
+        # Enviar mensagem de sucesso
+        conn_pipe.send('success')
+    except Exception as e:
+        # Enviar mensagem de erro
+        conn_pipe.send(f'error:{e}')
+    finally:
+        conn_pipe.close()
