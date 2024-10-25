@@ -1,4 +1,5 @@
 # scripts.py
+import sqlite3
 
 def remove_empty_fields(fields):
     # Remove campos vazios no início e no fim
@@ -27,8 +28,7 @@ def insert_record(cursor, record_type, record_id, fields):
         if missing_fields > 0:
             data_fields.extend([None] * missing_fields)
         if len(data_fields) != total_fields_expected:
-            raise ValueError(f"O registro C100 esperado contém {
-                             total_fields_expected} campos, mas {len(data_fields)} foram encontrados.")
+            raise ValueError(f"O registro C100 esperado contém {total_fields_expected} campos, mas {len(data_fields)} foram encontrados.")
         values = (record_id,) + tuple(data_fields)
         cursor.execute(
             """
@@ -48,8 +48,7 @@ def insert_record(cursor, record_type, record_id, fields):
         if missing_fields > 0:
             data_fields.extend([None] * missing_fields)
         if len(data_fields) != total_fields_expected:
-            raise ValueError(f"O registro C170 esperado contém {
-                             total_fields_expected} campos, mas {len(data_fields)} foram encontrados.")
+            raise ValueError(f"O registro C170 esperado contém {total_fields_expected} campos, mas {len(data_fields)} foram encontrados.")
         values = (record_id,) + tuple(data_fields)
         cursor.execute(
             """
