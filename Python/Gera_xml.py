@@ -31,5 +31,5 @@ def split_xml(file_name):
             print(f"Arquivo {file_name} salvo com sucesso.")
 
 # Nome do arquivo de texto contendo os XMLs
-file_name = 'TESTE.txt'
+file_name = 'xml.txt'
 split_xml(file_name)
