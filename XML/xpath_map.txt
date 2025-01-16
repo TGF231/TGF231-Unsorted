@@ -1,0 +1,27 @@
+# Mapa de XPaths para extração de dados
+N NF: //ns:infNFe/ns:ide/ns:nNF
+Modelo: //ns:infNFe/ns:ide/ns:mod
+Serie: //ns:infNFe/ns:ide/ns:serie
+NItem: @nItem
+Código: ns:prod/ns:cProd
+Produto: ns:prod/ns:xProd
+NCM: ns:prod/ns:NCM
+Quantidade: ns:prod/ns:qCom
+Valor Un: ns:prod/ns:vUnCom
+Desconto: ns:prod/ns:vDesc
+Valor Prod: ns:prod/ns:vProd
+Origem ICMS: ns:imposto/ns:ICMS/*/ns:orig
+CST ICMS: ns:imposto/ns:ICMS/*/ns:CST
+CFOP: ns:prod/ns:CFOP
+BC ICMS: ns:imposto/ns:ICMS/*/ns:vBC
+Aliq ICMS: ns:imposto/ns:ICMS/*/ns:pICMS
+Valor ICMS: ns:imposto/ns:ICMS/*/ns:vICMS
+BC ICMS ST: ns:imposto/ns:ICMS/ns:ICMS60/ns:vBCSTRet
+ICMS Sub: ns:imposto/ns:ICMS/ns:ICMS60/ns:vICMSSubstituto
+ICMS Ret: ns:imposto/ns:ICMS/ns:ICMS60/ns:vICMSSTRet
+CST PIS: ns:imposto/ns:PIS/*/ns:CST
+BC PIS: ns:imposto/ns:PIS/*/ns:vBC
+VL PIS: ns:imposto/ns:PIS/*/ns:vPIS
+CST COFINS: ns:imposto/ns:COFINS/*/ns:CST
+BC COFINS: ns:imposto/ns:COFINS/*/ns:vBC
+VL COFINS: ns:imposto/ns:COFINS/*/ns:vCOFINS

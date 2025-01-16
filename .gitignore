@@ -1,8 +1,6 @@
 MISC/
 *.csv
 *.xml
-*.txt
-*.log
 *.xls
 *.xlsx
 *.zip

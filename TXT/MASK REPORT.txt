@@ -1,0 +1,3 @@
+MASKS PARA REPORTS EAGLE
+
+FormatMaskText('(99) 99999-9999;0; ', 
