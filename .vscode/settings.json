@@ -70,5 +70,22 @@
     "vector": "cpp",
     "iostream": "cpp",
     "iosfwd": "cpp"
-  }
+  },
+  "sqltools.connections": [
+    {
+      "mssqlOptions": {
+        "appName": "SQLTools",
+        "useUTC": true,
+        "encrypt": true
+      },
+      "previewLimit": 50,
+      "server": "localhost\\sql2019",
+      "port": 1433,
+      "driver": "MSSQL",
+      "name": "Etrade",
+      "database": "Etrade",
+      "username": "sa",
+      "password": "senha"
+    }
+  ]
 }
