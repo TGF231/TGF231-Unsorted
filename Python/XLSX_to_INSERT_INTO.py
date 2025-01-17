@@ -1,31 +1,39 @@
 import pandas as pd
 import os
 
+
 def filepath(file_name):
     script_dir = os.path.dirname(os.path.abspath(__file__))
-    xls_file = file_path = os.path.join(script_dir, file_name)
+    xls_file = os.path.join(script_dir, file_name)
     global df  # Declare df as global so it can be accessed outside this function
     df = pd.read_excel(xls_file)
-    
-filepath('2.xlsx')
+
+
+# Lê o arquivo Excel
+filepath('Results.xlsx')
 
 # Definição dos campos e da tabela
-tabela = 'UNIDADES'
-campos = [
-    "UNIDADES_ID"
-    ,"UNIDADE_NOME"
-    ,"UNIDADE_SIGLA"
-    ,"UNIDADE_FRACIONARIA"
-    ,"MODIFICADO"
-    ,"UNIDADE_INATIVO"
-    ,"UNIDADE_BASE_ID"
-    ,"UNIDADE_TRIBUTAVEL_ID"
-    ,"UNIDADE_CONVERSAO"
-    ,"FATOR_CONVERSAO"
+tabela = 'PRODUTOS'
 
+# Campos com nomes e tipos (opcional)
+campos = [
+    "PRODUTOS_ID INTEGER",
+    "PRODUTO_ESTOQUE_DISPONIVEL DECIMAL(18,2)"
 ]
 
+# Função para extrair apenas os nomes dos campos (sem os tipos)
+
+
+def extrair_nomes_campos(campos):
+    return [campo.split()[0] for campo in campos]
+
+
+# Nomes dos campos extraídos
+nomes_campos = extrair_nomes_campos(campos)
+
 # Função para gerar a instrução INSERT INTO
+
+
 def gerar_insert(row):
     valores = []
     for val in row:
@@ -38,7 +46,8 @@ def gerar_insert(row):
         else:
             valores.append(str(val))
     valores_str = ", ".join(valores)
-    return f"INSERT INTO {tabela} ({', '.join(campos)}) VALUES ({valores_str});"
+    return f"UPDATE OR INSERT INTO {tabela} ({', '.join(nomes_campos)}) VALUES ({valores_str});"
+
 
 # Gerar instruções INSERT INTO para cada linha do DataFrame
 instrucoes_sql = df.apply(gerar_insert, axis=1)
