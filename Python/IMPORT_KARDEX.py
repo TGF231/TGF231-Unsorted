@@ -1,46 +1,78 @@
 import pandas as pd
+import os
 
-# Função para gerar o SQL com valores padrão e condicional
-def gerar_sql_from_excel(arquivo_excel, tabela="KARDEX"):
-    # Ler o arquivo Excel
-    df = pd.read_excel(arquivo_excel)
-    
+
+def carregar_arquivo_excel(file_name):
+    """Carrega um arquivo Excel e retorna um DataFrame."""
+    try:
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        xlsx_file = os.path.join(script_dir, file_name)
+        return pd.read_excel(xlsx_file)
+    except FileNotFoundError:
+        print(f"Erro: Arquivo '{file_name}' não encontrado no diretório do script.")
+        exit(1)
+
+
+def gerar_sql_from_excel(df):
+    """
+    Gera um script SQL a partir de um DataFrame.
+    Calcula campos diretamente no Python antes de montar o SQL.
+    """
     # Configurar valores padrão
     valores_padrao = {
         "KARDEX_TIPO_LANCAMENTO": 0,
         "KARDEX_ORIGEM": 5,
         "KARDEX_ORDEM": 1,
         "KARDEX_DATA_HORA": "'01-JAN-2025 00:00:00'",
-        "KARDEX_HISTORICO": "'IMPORTAÇÃO DE ESTOQUE E-TRADE'",
-        "PRODUTOS_ID": None,  # Deve vir do Excel
-        "KARDEX_ESTOQUE_ANTERIOR": "PR.PRODUTO_ESTOQUE_DISPONIVEL",
-        "KARDEX_QUANTIDADE": None,  # Deve vir do Excel
-        "KARDEX_PRECO": "(SELECT )",
-        "KARDEX_TOTAL": "(KARDEX_PRECO * KARDEX_QUANTIDADE)",
-        "KARDEX_NOVO_ESTOQUE": "(KARDEX_ESTOQUE_ANTERIOR + KARDEX_QUANTIDADE)"
+        "KARDEX_HISTORICO": "'AJUSTE ESTOQUE ETRADE'",
+        "PRODUTOS_ID": None,
+        "KARDEX_ESTOQUE_ANTERIOR": 0,
+        "KARDEX_QUANTIDADE": None,
+        "KARDEX_PRECO": 0.0,  # Definido como um valor numérico padrão
     }
-    
+
     # Garantir que as colunas necessárias existam no DataFrame
-    for coluna in ["PRODUTOS_ID", "KARDEX_QUANTIDADE"]:
+    for coluna in ["PRODUTOS_ID", "KARDEX_QUANTIDADE", "KARDEX_ESTOQUE_ANTERIOR", "KARDEX_PRECO"]:
         if coluna not in df.columns:
-            df[coluna] = None  # Adicionar coluna vazia se não estiver no Excel
-    
-    # Gerar os comandos SQL
+            df[coluna] = valores_padrao[coluna]
+
+    # Lista para armazenar os comandos SQL
     comandos_sql = []
+
+    # Iterar sobre o DataFrame
     for _, row in df.iterrows():
-        # Pular linhas onde KARDEX_QUANTIDADE é 0
-        if row.get("KARDEX_QUANTIDADE", 0) == 0:
+        # Obter valores das colunas
+        produtos_id = row.get("PRODUTOS_ID", None)
+        kardex_quantidade = row.get("KARDEX_QUANTIDADE", 0)
+        kardex_estoque_anterior = row.get("KARDEX_ESTOQUE_ANTERIOR", 0)
+        kardex_preco = row.get("KARDEX_PRECO", 0.0)
+
+        # Ignorar linhas onde a quantidade é menor ou igual a 0
+        if pd.isna(kardex_quantidade) or kardex_quantidade <= 0:
             continue
-        
-        valores = []
-        for coluna, valor_padrao in valores_padrao.items():
-            # Usar valor do Excel ou padrão
-            valor = row[coluna] if coluna in df.columns and pd.notna(row[coluna]) else valor_padrao
-            valores.append(str(valor) if valor is not None else "NULL")
-        
-        # Montar o comando SQL
+
+        # Calcular os campos diretamente no Python
+        kardex_total = kardex_preco * kardex_quantidade
+        kardex_novo_estoque = kardex_estoque_anterior + kardex_quantidade
+
+        # Criar a lista de valores para o SQL
+        valores = {
+            "KARDEX_TIPO_LANCAMENTO": valores_padrao["KARDEX_TIPO_LANCAMENTO"],
+            "KARDEX_ORIGEM": valores_padrao["KARDEX_ORIGEM"],
+            "KARDEX_ORDEM": valores_padrao["KARDEX_ORDEM"],
+            "KARDEX_DATA_HORA": valores_padrao["KARDEX_DATA_HORA"],
+            "KARDEX_HISTORICO": valores_padrao["KARDEX_HISTORICO"],
+            "PRODUTOS_ID": int(produtos_id) if not pd.isna(produtos_id) else "NULL",
+            "KARDEX_ESTOQUE_ANTERIOR": f"{kardex_estoque_anterior:.5f}",
+            "KARDEX_QUANTIDADE": f"{kardex_quantidade:.5f}",
+            "KARDEX_PRECO": f"{kardex_preco:.5f}",
+            "KARDEX_TOTAL": f"{kardex_total:.5f}",
+            "KARDEX_NOVO_ESTOQUE": f"{kardex_novo_estoque:.5f}",
+        }
+
+        # Montar o comando SQL para a linha atual
         comando = f"""
-        INSERT INTO {tabela} (
+        INSERT INTO KARDEX (
             KARDEX_TIPO_LANCAMENTO,
             KARDEX_ORIGEM,
             KARDEX_ORDEM,
@@ -53,22 +85,39 @@ def gerar_sql_from_excel(arquivo_excel, tabela="KARDEX"):
             KARDEX_TOTAL,
             KARDEX_NOVO_ESTOQUE
         )
-        VALUES ({', '.join(valores)});
+        VALUES (
+            {valores['KARDEX_TIPO_LANCAMENTO']},
+            {valores['KARDEX_ORIGEM']},
+            {valores['KARDEX_ORDEM']},
+            {valores['KARDEX_DATA_HORA']},
+            {valores['KARDEX_HISTORICO']},
+            {valores['PRODUTOS_ID']},
+            {valores['KARDEX_ESTOQUE_ANTERIOR']},
+            {valores['KARDEX_QUANTIDADE']},
+            {valores['KARDEX_PRECO']},
+            {valores['KARDEX_TOTAL']},
+            {valores['KARDEX_NOVO_ESTOQUE']}
+        );
         """
         comandos_sql.append(comando.strip())
-    
+
     # Retornar o script SQL completo
     return "\n\n".join(comandos_sql)
 
 
-# Caminho do arquivo Excel
-arquivo_excel = "dados.xlsx"
+if __name__ == "__main__":
+    # Nome do arquivo Excel
+    file_name = "kardex.xlsx"
 
-# Gerar o script SQL
-script_sql = gerar_sql_from_excel(arquivo_excel)
+    # Carregar o arquivo Excel
+    df = carregar_arquivo_excel(file_name)
 
-# Salvar em um arquivo .sql
-with open("script_kardex.sql", "w", encoding="utf-8") as f:
-    f.write(script_sql)
+    # Gerar o script SQL
+    script_sql = gerar_sql_from_excel(df)
 
-print("Script SQL gerado e salvo como 'script_kardex.sql'.")
+    # Salvar o script em um arquivo .sql
+    output_file = "script_kardex.sql"
+    with open(output_file, "w", encoding="utf-8") as f:
+        f.write(script_sql)
+
+    print(f"Script SQL gerado e salvo como '{output_file}'.")
