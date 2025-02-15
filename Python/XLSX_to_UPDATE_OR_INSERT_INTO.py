@@ -74,12 +74,12 @@ def salvar_sql(instrucoes_sql, output_file):
 
 if __name__ == "__main__":
     # Configurações
-    arquivo_excel = 'NCM.xlsx'
-    tabela = 'NCM'
+    arquivo_excel = f'C:\\Users\\User\\Desktop\\11.xlsx'
+    tabela = 'PESSOAS'
     
     # Mapeamento de campos (formato: [Campo BD, 'texto fixo'] ou [Campo BD, coluna_excel])
     mapeamento = [
-        ("NCM_ID", "NCM_ID")
+        ("PESSOAS_ID", "PESSOAS_ID")
     ]
 
     # Carregar dados
@@ -94,4 +94,4 @@ if __name__ == "__main__":
         instrucoes_sql.append(gerar_insert(row, tabela, mapeamento))
 
     # Salvar arquivo
-    salvar_sql(instrucoes_sql, 'pessoas-anel.sql')
+    salvar_sql(instrucoes_sql, 'ICMS_ANEL.sql')
