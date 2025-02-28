@@ -54,7 +54,7 @@ def gerar_insert(row, tabela, mapeamento):
             tipo = 'STRING'
         elif isinstance(fonte, str) and fonte in row.index:
             val = row[fonte]
-            tipo = inferir_tipo_dado(val)  # inferindo o tipo diretamente aqui
+            tipo = inferir_tipo_dado(val)
         else:
             val = fonte
             tipo = inferir_tipo_dado(val)
@@ -65,7 +65,6 @@ def gerar_insert(row, tabela, mapeamento):
 
 
 def salvar_sql(instrucoes_sql, output_file):
-    """Salva as instruções SQL em um arquivo .sql."""
     with open(output_file, 'w', encoding='utf-8') as f:
         for instrucao in instrucoes_sql:
             f.write(instrucao + '\n')
@@ -73,25 +72,18 @@ def salvar_sql(instrucoes_sql, output_file):
 
 
 if __name__ == "__main__":
-    # Configurações
-    arquivo_excel = f'C:\\Users\\User\\Desktop\\11.xlsx'
-    tabela = 'PESSOAS'
+    arquivo_excel = f'C:\\Users\\User\\Desktop\\ESTOQUE.xlsx'
+    tabela = 'KARDEX'
     
     # Mapeamento de campos (formato: [Campo BD, 'texto fixo'] ou [Campo BD, coluna_excel])
     mapeamento = [
-        ("PESSOAS_ID", "PESSOAS_ID")
+        ("PRODUTOS_ID", "PRODUTOS")
     ]
 
-    # Carregar dados
     df = carregar_arquivo_excel(arquivo_excel)
 
-    # Inferir tipos de dados das colunas do Excel
     tipos_dados = {col: inferir_tipo_dado(df[col].iloc[0]) for col in df.columns}
-
-    # Gerar instruções SQL
     instrucoes_sql = []
     for _, row in df.iterrows():
         instrucoes_sql.append(gerar_insert(row, tabela, mapeamento))
-
-    # Salvar arquivo
     salvar_sql(instrucoes_sql, 'ICMS_ANEL.sql')

@@ -158,19 +158,19 @@ def salvar_sql(instrucoes_sql, output_file):
 
 if __name__ == "__main__":
     # Configurações
-    arquivo_excel = 'C:\\Users\\User\\Desktop\\MIGRACAO\\distritos.xlsx'
-    tabela = 'DISTRITOS'
+    arquivo_excel = 'C:\\Users\\User\\Desktop\\ESTOQUE.xlsx'
+    tabela = 'KARDEX'
     
     # Exemplo de mapeamento para a cláusula SET:
     # Caso queira que um campo vazio seja convertido para 0, informe o quarto elemento como 0.
     mapeamento_set = [
         # Mesmo que a coluna seja lida como string, se estiver vazia, será tratada conforme empty_value.
-        ("DISTRITO_CEP", "DISTRITO_CEP", "STRING")
+        ("KARDEX_QUANTIDADE", "ESTOQUE", "DECIMAL")
     ]
     
     # Mapeamento para a cláusula WHERE (campos de filtro)
     mapeamento_where = [
-        ("DISTRITOS_ID", "DISTRITOS_ID", "INTEGER")
+        ("PRODUTOS_ID", "ID", "INTEGER")
     ]
     
     # Carregar dados do Excel
@@ -182,4 +182,4 @@ if __name__ == "__main__":
         instrucoes_sql.append(gerar_update(row, tabela, mapeamento_set, mapeamento_where))
     
     # Salvar as instruções SQL em um arquivo .sql
-    salvar_sql(instrucoes_sql, 'DISTRITOS.sql')
+    salvar_sql(instrucoes_sql, 'ESTOQUE.sql')

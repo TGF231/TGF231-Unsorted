@@ -26,8 +26,8 @@ def pdf_to_excel(pdf_filename, excel_filename):
     print(f"Tabelas extraídas e salvas em {excel_path}")
 
 # Nome do arquivo PDF de entrada e do arquivo Excel de saída
-pdf_filename = 'teste.pdf'
-excel_filename = 'teste2.xlsx'
+pdf_filename = f'C:\\Users\\User\\Downloads\\RELATÓRIO DE ENTRADA.pdf'
+excel_filename = f'C:\\Users\\User\\Downloads\\RELATÓRIO DE ENTRADA.xlsx'
 
 # Converter PDF para Excel
 pdf_to_excel(pdf_filename, excel_filename)
