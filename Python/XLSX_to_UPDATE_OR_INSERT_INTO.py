@@ -77,7 +77,7 @@ if __name__ == "__main__":
     
     # Mapeamento de campos (formato: [Campo BD, 'texto fixo'] ou [Campo BD, coluna_excel])
     mapeamento = [
-        ("PRODUTOS_ID", "PRODUTOS")
+        ("PRODUTOS_ID", "KARDEX_")
     ]
 
     df = carregar_arquivo_excel(arquivo_excel)
