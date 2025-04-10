@@ -1,0 +1,111 @@
+/* General application background */
+QWidget {
+    background-color: #EEEEEE;
+    color: #333333;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* Header styling */
+QWidget[accessibleName="header"] {
+    background-color: #00A1AF;
+    color: #FFFFFF;
+    font-size: 18px;
+    font-weight: bold;
+}
+
+/* Title styling */
+QLabel[accessibleName="title"] {
+    color: #FFFFFF;
+}
+
+/* Button styling */
+QPushButton {
+    background-color: #EC8338;
+    color: #FFFFFF;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+QPushButton:hover {
+    background-color: #D9732A;
+}
+
+QPushButton:pressed {
+    background-color: #BF5F20;
+}
+
+/* Back button styling */
+QPushButton[accessibleName="backButton"] {
+    background-color: #00A1AF;
+    color: #FFFFFF;
+}
+
+QPushButton[accessibleName="backButton"]:hover {
+    background-color: #008C9A;
+}
+
+QPushButton[accessibleName="backButton"]:pressed {
+    background-color: #007680;
+}
+
+/* Input field styling */
+QLineEdit {
+    background-color: #FFFFFF;
+    border: 1px solid #CCCCCC;
+    padding: 6px;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+/* Dialog styling */
+QDialog {
+    background-color: #B3B3B3;
+    border: 1px solid #00A1AF;
+    border-radius: 8px;
+}
+
+/* Auth button styling */
+QPushButton[class="auth-button"] {
+    background-color: #EC8338;
+    color: #FFFFFF;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+QPushButton[class="auth-button"]:hover {
+    background-color: #D9732A;
+}
+
+QPushButton[class="auth-button"]:pressed {
+    background-color: #BF5F20;
+}
+
+/* Menu bar styling */
+QMenuBar {
+    background-color: #00A1AF; /* Change this to your desired color */
+    color: #FFFFFF;
+}
+
+QMenuBar::item {
+    background-color: transparent;
+    color: #FFFFFF;
+}
+
+QMenuBar::item:selected {
+    background-color: #008C9A;
+}
+
+/* Menu styling */
+QMenu {
+    background-color: #00A1AF; /* Change this to your desired color */
+    color: #FFFFFF;
+    border: 1px solid #008C9A;
+}
+
+QMenu::item:selected {
+    background-color: #008C9A;
+}
