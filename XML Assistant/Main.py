@@ -5,6 +5,7 @@ from ttkbootstrap.constants import *
 import configparser
 import os
 import io
+import sys
 import calendar
 from datetime import date, datetime
 import fdb
@@ -12,12 +13,19 @@ from PIL import Image, ImageTk
 import xml.etree.ElementTree as ET
 
 class Application:
+    @staticmethod
+    def get_base_path():
+        """Resolve o caminho base para recursos embutidos"""
+        if hasattr(sys, '_MEIPASS'):
+            return sys._MEIPASS
+        return os.path.dirname(os.path.abspath(__file__))
+
     def __init__(self):
         self.root = ttk.Window(themename="darkly")
         self.root.title("Assistente de XMLs")
         self.root.geometry("400x280")
         self.root.resizable(False, False)
-        
+
         self.config = configparser.ConfigParser()
         self.host = ''
         self.alias = ''
@@ -33,11 +41,13 @@ class Application:
 
         # Botão de Configurações (ícone) no canto superior direito
         try:
-            img = Image.open("config_icon.png").convert("RGBA")
+            base_path = self.get_base_path()
+            icon_path = os.path.join(base_path, "config_icon.png")
+            img = Image.open(icon_path).convert("RGBA")
             resized_img = img.resize((25, 25), Image.LANCZOS)
             self.config_icon = ImageTk.PhotoImage(resized_img)
         except Exception as e:
-            messagebox.showerror("Erro", f"Erro ao carregar o ícone de configurações:\n{e}")
+            messagebox.showerror("Erro", f"Falha ao carregar recursos:\n{e}")
             self.config_icon = None
 
         config_btn = ttk.Button(top_frame, image=self.config_icon, command=self.check_password, bootstyle="primary", padding=0)
@@ -54,7 +64,7 @@ class Application:
         table_cb = ttk.Combobox(main_frame, textvariable=self.table_var, values=tables, state='readonly')
         table_cb.grid(row=0, column=1, padx=5, pady=5, sticky=tk.EW)
         table_cb.current(0)
-        
+
         # Seletor de mês
         ttk.Label(main_frame, text="Mês").grid(row=1, column=0, padx=5, pady=5, sticky=tk.W)
         self.month_var = tk.StringVar()
@@ -62,7 +72,7 @@ class Application:
         month_cb = ttk.Combobox(main_frame, textvariable=self.month_var, values=months, state='readonly')
         month_cb.grid(row=1, column=1, padx=5, pady=5, sticky=tk.EW)
         month_cb.current(0)
-        
+
         # Seletor de ano
         ttk.Label(main_frame, text="Ano").grid(row=2, column=0, padx=5, pady=5, sticky=tk.W)
         self.year_var = tk.StringVar()
@@ -70,51 +80,57 @@ class Application:
         year_cb = ttk.Combobox(main_frame, textvariable=self.year_var, values=years, state='readonly')
         year_cb.grid(row=2, column=1, padx=5, pady=5, sticky=tk.EW)
         year_cb.set(str(date.today().year))
-        
+
         # Seletor de pasta
         ttk.Label(main_frame, text="Pasta Destino").grid(row=3, column=0, padx=5, pady=5, sticky=tk.W)
         self.folder_path = tk.StringVar()
         ttk.Entry(main_frame, textvariable=self.folder_path, state='readonly').grid(row=3, column=1, padx=5, pady=5, sticky=tk.EW)
         ttk.Button(main_frame, text="Selecionar", command=self.select_folder).grid(row=3, column=2, padx=5, pady=5)
-        
+
         # Botão executar
         ttk.Button(main_frame, text="Exportar", command=self.execute, bootstyle=PRIMARY)\
             .grid(row=4, column=0, columnspan=3, pady=20)
-    
+
     def load_config(self):
-        if os.path.exists('config.conf'):
-            self.config.read('config.conf')
-            if 'Database' in self.config:
-                self.host = self.config['Database'].get('Host', '')
-                self.alias = self.config['Database'].get('Alias', '')
+        config_dir = os.path.join(os.getenv("APPDATA"), "XML Assistant")
+        config_path = os.path.join(config_dir, "config.ini")
+
+        # Cria o diretório se não existir
+        os.makedirs(config_dir, exist_ok=True)
+
+        if os.path.exists(config_path):
+            self.config.read(config_path)
+            if "Database" in self.config:
+                self.host = self.config["Database"].get("Host", "")
+                self.alias = self.config["Database"].get("Alias", "")
 
     def save_config(self, host, alias):
-        self.config['Database'] = {'Host': host, 'Alias': alias}
-        with open('config.conf', 'w') as f:
+        config_dir = os.path.join(os.getenv("APPDATA"), "XML Assistant")
+        os.makedirs(config_dir, exist_ok=True)  # Garante que o diretório existe
+
+        config_path = os.path.join(config_dir, "config.ini")
+        self.config["Database"] = {"Host": host, "Alias": alias}
+
+        with open(config_path, "w") as f:
             self.config.write(f)
 
     def check_password(self):
-        """
-        Solicita a senha e, se correta, chama open_config_window.
-        O cálculo da senha é: (30676 * mês * dia) + ano, baseado na data atual.
-        """
         now = datetime.now()
         expected_password = (30676 * now.month * now.day) + now.year
-        
+
         # Cria uma janela Toplevel para solicitar a senha
         senha_win = ttk.Toplevel(title="Senha")
         senha_win.geometry("250x120")
         senha_win.resizable(False, False)
         Application.center_window(self.root, senha_win)
-        
+
         ttk.Label(senha_win, text="Digite a senha:").pack(pady=10)
         senha_var = tk.StringVar()
         senha_entry = ttk.Entry(senha_win, textvariable=senha_var, show="*")
         senha_entry.pack(pady=5)
         senha_entry.focus()
-        
+
         def verificar():
-            # Tenta converter para int; se falhar, ou se o valor não corresponder, exibe "Senha incorreta!"
             try:
                 if int(senha_var.get()) == expected_password:
                     senha_win.destroy()
@@ -124,7 +140,7 @@ class Application:
             except ValueError:
                 messagebox.showerror("Erro", "Senha incorreta!")
                 senha_win.destroy()
-        
+
         ttk.Button(senha_win, text="Entrar", command=verificar).pack(pady=5)
 
     @staticmethod
@@ -150,22 +166,26 @@ class Application:
         config_win.geometry("216x150")
         config_win.resizable(False, False)
         Application.center_window(self.root, config_win)
-        
+
         ttk.Label(config_win, text="HOST:").grid(row=0, column=0, padx=10, pady=10)
         host_entry = ttk.Entry(config_win)
         host_entry.insert(0, self.host)
         host_entry.grid(row=0, column=1, padx=10, pady=10)
-        
+
         ttk.Label(config_win, text="ALIAS:").grid(row=1, column=0, padx=10, pady=10)
         alias_entry = ttk.Entry(config_win)
         alias_entry.insert(0, self.alias)
         alias_entry.grid(row=1, column=1, padx=10, pady=10)
-        
+
         def salvar():
             self.save_config(host_entry.get(), alias_entry.get())
             config_win.destroy()
-            messagebox.showinfo("Sucesso", "Configurações salvas com sucesso na pasta do executável!")
-        
+            messagebox.showinfo(
+                "Sucesso",
+                "Configurações salvas com sucesso em:\n"
+                + os.path.join(os.getenv("APPDATA"), "XML Assistant"),
+            )
+
         ttk.Button(config_win, text="Salvar", command=salvar, bootstyle=SUCCESS)\
             .grid(row=2, column=0, columnspan=2, pady=10)
 
