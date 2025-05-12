@@ -39,18 +39,19 @@ class Application:
         help_btn = ttk.Button(top_frame, text="Ajuda", command=self.open_help_window, bootstyle="primary")
         help_btn.pack(side=tk.LEFT)
 
-        # Botão de Configurações (ícone) no canto superior direito
-        try:
-            base_path = self.get_base_path()
-            icon_path = os.path.join(base_path, "config_icon.png")
-            img = Image.open(icon_path).convert("RGBA")
-            resized_img = img.resize((25, 25), Image.LANCZOS)
-            self.config_icon = ImageTk.PhotoImage(resized_img)
-        except Exception as e:
-            messagebox.showerror("Erro", f"Falha ao carregar recursos:\n{e}")
-            self.config_icon = None
+        base_path = getattr(sys, '_MEIPASS', os.path.abspath(os.path.dirname(__file__)))
+        icon_path = os.path.join(base_path, "config_icon.png")
+        img = Image.open(icon_path).convert("RGBA")
+        resized_img = img.resize((25, 25), Image.LANCZOS)
+        self.config_icon = ImageTk.PhotoImage(resized_img)
 
-        config_btn = ttk.Button(top_frame, image=self.config_icon, command=self.check_password, bootstyle="primary", padding=0)
+        config_btn = ttk.Button(
+            top_frame,
+            image=self.config_icon,
+            command=self.check_password,
+            bootstyle="primary",
+            padding=0,
+        )
         config_btn.pack(side=tk.RIGHT)
 
         # Frame principal para os demais widgets da interface
