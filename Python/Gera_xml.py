@@ -4,10 +4,10 @@ import os
 def split_xml(file_name):
     # Obter o caminho absoluto do diretório onde o script está localizado
     script_dir = os.path.dirname(os.path.abspath(__file__))
-    file_path = os.path.join(script_dir, file_name)
-    
+    file_path = r"C:\\Users\\User\\Desktop\\XML_EXPORT\\xmls.txt"
+
     # Criar a pasta de saída se não existir
-    output_dir = os.path.join(script_dir, 'output')
+    output_dir = os.path.join(r"C:\\Users\\User\\Desktop\\XML_EXPORT", "XMLS", )
     os.makedirs(output_dir, exist_ok=True)
 
     # Abrir e ler o arquivo de texto
@@ -31,5 +31,5 @@ def split_xml(file_name):
             print(f"Arquivo {file_name} salvo com sucesso.")
 
 # Nome do arquivo de texto contendo os XMLs
-file_name = 'xml.txt'
+file_name = 'xmls.txt'
 split_xml(file_name)

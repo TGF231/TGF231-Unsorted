@@ -1,8 +1,8 @@
 import pandas as pd
 
 # Nome do arquivo de entrada e saída
-arquivo_excel = r'C:\\Users\\User\\Desktop\\Inputs\\acertaestoque.xls'  # Altere para o nome do seu arquivo
-arquivo_sql = r'C:\\Users\\User\\Desktop\\Inputs\\Outputs\\acertaestoque.sql'
+arquivo_excel = r'C:\\Users\\User\\Desktop\\Inputs\\acertaestoquetopcar.xls'  # Altere para o nome do seu arquivo
+arquivo_sql = r'C:\\Users\\User\\Desktop\\Inputs\\Outputs\\acertaestoquetopcar.sql'
 
 # Lê o arquivo Excel
 df = pd.read_excel(arquivo_excel)
@@ -26,7 +26,7 @@ with open(arquivo_sql, 'w', encoding='utf-8') as f:
             quantidade_formatada = str(round(quantidade, 4)).replace(',', '.')
 
         comando_sql = (
-            f"EXECUTE PROCEDURE KARDEX_ALTERA_QUANTIDADE({produtos_id}, 'AJUSTE DE ESTOQUE', {quantidade_formatada}, \'1-JAN-0100 00:00:00\');\n"
+            f"EXECUTE PROCEDURE KARDEX_ALTERA_QUANTIDADE({produtos_id}, 'AJUSTE DE ESTOQUE', {quantidade_formatada}, \'19-MAY-2025 13:00:00\');\n" # Data precisa estar com o mês em inglês
         )
         f.write(comando_sql)
 

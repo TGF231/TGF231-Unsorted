@@ -23,7 +23,7 @@ def convert_xls_to_xlsx(directory):
 
 if __name__ == "__main__":
     # Diretório onde os arquivos estão localizados
-    directory = r"C:\\Users\\User\\Desktop\\~xls"
+    directory = r"C:\\Users\\User\\Desktop\\XLSX"
     
     if os.path.isdir(directory):
         convert_xls_to_xlsx(directory)

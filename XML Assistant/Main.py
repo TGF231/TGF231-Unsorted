@@ -192,10 +192,12 @@ class Application:
 
     def open_help_window(self):
         help_text = """Como usar o assistente de XMLs do Eagle Gestão:
-1. Selecione quais XMLs deseja salvar (Entradas ou Saídas)
-2. Escolha o mês e ano desejados
+1. Selecione qual o tipo de movimentação (Entradas ou Saídas)
+2. Escolha o mês e ano referentes a movimentação
 3. Selecione a pasta onde deseja salvar os arquivos (Lembre-se de criar uma pasta para os XMLs)
-4. Clique em Executar para exportar os XMLs"""
+4. Clique em Executar para exportar os XMLs
+
+Antes de utilizar certifique-se de configurar a conexão com o banco de dados."""
         messagebox.showinfo("Ajuda", help_text)
 
     def select_folder(self):

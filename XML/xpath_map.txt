@@ -25,3 +25,7 @@ VL PIS: ns:imposto/ns:PIS/*/ns:vPIS
 CST COFINS: ns:imposto/ns:COFINS/*/ns:CST
 BC COFINS: ns:imposto/ns:COFINS/*/ns:vBC
 VL COFINS: ns:imposto/ns:COFINS/*/ns:vCOFINS
+# Para modelo57: NomeProduto é natOp do cabeçalho
+Produto: model(57)?//ns:ide/ns:natOp
+# Exemplo imposto CT-e totalizado
+CST ICMS: model(57)?//ns:imp/ns:ICMS/*/ns:CST
