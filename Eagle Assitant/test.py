@@ -252,7 +252,7 @@ class MainWindow(QMainWindow):
     def validar_senha(self, dialog, input_senha, senha_correta):
         entered_value = input_senha.text()
         hashed_input = hashlib.sha256(entered_value.encode()).hexdigest()
-        
+
         if hashed_input == senha_correta:
             dialog.accept()
         else:
