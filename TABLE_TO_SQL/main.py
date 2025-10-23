@@ -382,7 +382,7 @@ class MainWindow(QtWidgets.QMainWindow):
         # Thread worker
         max_workers = multiprocessing.cpu_count() or 1
         pk = self.pk_combo.currentText().strip() if self.pk_combo.isVisible() else None
-        
+
         self.worker = WorkerThread(self.df, table, mode, pk, max_workers)
         self.worker.finished.connect(lambda stmts: self.on_generation_finished(stmts, out))
         self.worker.error.connect(self.on_generation_error)
@@ -401,7 +401,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def on_generation_finished(self, stmts: list, out_path: str):
         try:
-            with open(out_path, "w", encoding="utf-8") as f:
+            with open(out_path, "w", encoding="windows-1252", errors="replace") as f:
                 for s in stmts:
                     f.write(s + "\n")
             self.status_label.setText(
