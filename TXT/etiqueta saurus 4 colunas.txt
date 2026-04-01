@@ -1,0 +1,42 @@
+I8,A,001
+
+Q123,017     ; altura + gap vertical
+q864
+R0,0
+S6
+D7
+ZB
+JF
+OD
+f100
+N
+
+; coluna 1
+A40,0,0,2,1,1,N,"[reg1].[Descricao-1]"
+B40,20,0,1,2,2,35,N,"[reg1].[Codigo]"
+A40,60,0,1,1,1,N,"[reg1].[Codigo]"
+A60,80,0,3,1,1,N,"R$"
+A90,80,0,3,1,1,N,"[reg1].[valor]"
+
+; coluna 2
+A240,0,0,2,1,1,N,"[reg2].[Descricao-2]"
+B240,20,0,1,2,2,35,N,"[reg2].[Codigo]"
+A240,60,0,1,1,1,N,"[reg2].[Codigo]"
+A260,80,0,3,1,1,N,"R$"
+A290,80,0,3,1,1,N,"[reg2].[valor]"
+
+; coluna 3
+A440,0,0,2,1,1,N,"[reg3].[Descricao-3]"
+B440,20,0,1,2,2,35,N,"[reg3].[Codigo]"
+A440,60,0,1,1,1,N,"[reg3].[Codigo]"
+A460,80,0,3,1,1,N,"R$"
+A490,80,0,3,1,1,N,"[reg3].[valor]"
+
+; coluna 4
+A640,0,0,2,1,1,N,"[reg4].[Descricao-4]"
+B640,20,0,1,2,2,35,N,"[reg4].[Codigo]"
+A640,60,0,1,1,1,N,"[reg4].[Codigo]"
+A660,80,0,3,1,1,N,"R$"
+A690,80,0,3,1,1,N,"[reg4].[valor]"
+
+P1

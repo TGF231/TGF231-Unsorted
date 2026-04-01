@@ -1,27 +1,32 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Gerador de script SQL (Firebird 2.5) com interface PySide6.
+Gerador de script SQL (Firebird 2.5) com interface Tkinter + ttkbootstrap.
 Suporta: csv, xls, xlsx
 Comentários em Português-BR.
 """
 
 import sys
 import os
-import math
-import tempfile
-from pathlib import Path
-from functools import partial
-import concurrent.futures
-import multiprocessing
+import threading
+import queue
 import re
 from datetime import datetime
+from pathlib import Path
 import pandas as pd
-from PySide6 import QtCore, QtWidgets
+import multiprocessing
+import concurrent.futures
+
+# Tkinter e ttkbootstrap
+import tkinter as tk
+from tkinter import filedialog, messagebox
+import ttkbootstrap as tb
+from ttkbootstrap.constants import *
 
 # ---------------------------
-# Helpers para formatação SQL
+# Helpers para formatação SQL (copiados do original)
 # ---------------------------
+
 
 def _sql_escape_string(s: str) -> str:
     """Escapa aspas simples para SQL (duplica as aspas)."""
@@ -33,33 +38,26 @@ def _format_value(val):
     if pd.isna(val):
         return "NULL"
 
-    # pandas Timestamp
     if isinstance(val, (pd.Timestamp,)):
         return f"'{val.strftime('%Y-%m-%d')}'"
 
-    # bool
     if isinstance(val, bool):
         return "1" if val else "0"
 
-    # números nativos
     if isinstance(val, (int, float)) and not isinstance(val, bool):
         return str(val)
 
-    # --- strings (tratar número e data em formato texto) ---
     s = str(val).strip()
     if not s:
         return "NULL"
 
-    # 1️⃣ Converter decimal com vírgula (formato pt-BR)
     if re.fullmatch(r"-?\d+,\d+", s):
         s = s.replace(",", ".")
-        return s  # retorna como número sem aspas
+        return s
 
-    # 2️⃣ Converter inteiro armazenado como string
     if re.fullmatch(r"-?\d+", s):
         return s
 
-    # 3️⃣ Converter data formato brasileiro (dd/mm/yyyy)
     for fmt in ("%d/%m/%Y", "%d/%m/%y", "%Y-%m-%d"):
         try:
             d = datetime.strptime(s, fmt)
@@ -67,30 +65,19 @@ def _format_value(val):
         except ValueError:
             pass
 
-    # 4️⃣ Caso contrário, é string normal
     s = _sql_escape_string(s)
     return f"'{s}'"
 
 
 def _quote_column(col: str) -> str:
-    """Coloca aspas duplas no nome da coluna (evita problema com espaços)."""
-    # Se já vier com aspas, remove e reaplica
+    """Coloca aspas duplas no nome da coluna."""
     col = col.strip()
     if col.startswith('"') and col.endswith('"'):
         return col
     return f'"{col}"'
 
 
-# ---------------------------
-# Funções que serão executadas em paralelo (devem ficar no nível do módulo)
-# ---------------------------
-
-
 def build_insert_row(args):
-    """Constrói instrução INSERT para cada linha.
-    args = (index, columns, row_values, table_name)
-    Retorna (index, statement)
-    """
     index, columns, values, table = args
     cols_quoted = ", ".join(_quote_column(c) for c in columns)
     vals_fmt = ", ".join(_format_value(v) for v in values)
@@ -99,12 +86,7 @@ def build_insert_row(args):
 
 
 def build_update_row(args):
-    """Constrói instrução UPDATE por linha usando primary_key.
-    args = (index, columns, values, table, pk_column)
-    Gera: UPDATE table SET colunaA = valorA, colunaB = valorB WHERE "colunapk" = valorpk;
-    """
     index, columns, values, table, pk = args
-    # localizar posição da pk na colunas
     try:
         pk_idx = columns.index(pk)
     except ValueError:
@@ -120,20 +102,11 @@ def build_update_row(args):
 
 
 def build_upsert_row(args):
-    """Constrói instrução UPDATE OR INSERT ... MATCHING (colunapk) por linha.
-    args = (index, columns, values, table, pk_column)
-    Gera: UPDATE OR INSERT INTO table (colunas) VALUES (valores) MATCHING ("colunapk");
-    """
     index, columns, values, table, pk = args
     cols_quoted = ", ".join(_quote_column(c) for c in columns)
     vals_fmt = ", ".join(_format_value(v) for v in values)
     stmt = f"UPDATE OR INSERT INTO {table} ({cols_quoted}) VALUES ({vals_fmt}) MATCHING ({_quote_column(pk)});"
     return (index, stmt)
-
-
-# ---------------------------
-# Função principal de geração
-# ---------------------------
 
 
 def generate_script(
@@ -143,21 +116,17 @@ def generate_script(
     pk_column: str = None,
     max_workers=None,
 ):
-    """Gera lista de SQL statements mantendo a ordem original do DataFrame.
-    mode: 'insert' | 'update' | 'upsert'
-    Retorna lista de strings (ordenadas).
-    """
+    """Gera lista de SQL statements mantendo a ordem original do DataFrame."""
     if df is None or df.empty:
         return []
 
     columns = list(df.columns.astype(str))
-    rows = list(df.itertuples(index=False, name=None))  # tuples de valores na ordem
+    rows = list(df.itertuples(index=False, name=None))
     total = len(rows)
 
     if max_workers is None:
         max_workers = multiprocessing.cpu_count() or 1
 
-    # Monta argumentos para map
     args_iter = []
     if mode == "insert":
         builder = build_insert_row
@@ -176,14 +145,11 @@ def generate_script(
         for idx, values in enumerate(rows):
             args_iter.append((idx, columns, values, table_name, pk_column))
     else:
-        raise ValueError("ERRO DE SISTEMA - Modo desconhecido")
+        raise ValueError("Modo desconhecido")
 
-    # Processa em paralelo e mantém índice de registros ordenado
     results = [None] * total
 
-    # Usamos ThreadPoolExecutor (evita MemoryError no Windows/PySide)
     with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as exe:
-        # map retornará na ordem de entrega das threads, porém retornamos (idx, stmt) para garantir posição ordenada pelas linhas da tabela
         futures = [exe.submit(builder, a) for a in args_iter]
         for fut in concurrent.futures.as_completed(futures):
             idx, stmt = fut.result()
@@ -193,246 +159,314 @@ def generate_script(
 
 
 # ---------------------------
-# GUI: PySide6
+# Classe da interface Tkinter
 # ---------------------------
 
 
-class WorkerThread(QtCore.QThread):
-    """Thread que chama generate_script para não travar UI."""
-
-    finished = QtCore.Signal(list)
-    error = QtCore.Signal(str)
-
-    def __init__(self, df, table_name, mode, pk_column, max_workers):
-        super().__init__()
-        self.df = df
-        self.table_name = table_name
-        self.mode = mode
-        self.pk_column = pk_column
-        self.max_workers = max_workers
-
-    def run(self):
-        try:
-            stmts = generate_script(
-                self.df, self.table_name, self.mode, self.pk_column, self.max_workers
-            )
-            self.finished.emit(stmts)
-        except Exception as e:
-            self.error.emit(str(e))
-
-
-class MainWindow(QtWidgets.QMainWindow):
+class SqlGeneratorApp(tb.Window):
     def __init__(self):
-        super().__init__()
-        self.setWindowTitle("Gerador de Script FB 2.5")
-        self.resize(720, 240)
-        w = QtWidgets.QWidget()
-        layout = QtWidgets.QVBoxLayout(w)
+        super().__init__(themename="cyborg")  # tema Bootstrap
+        self.title("Gerador de SQL Firebird 2.5")
+        self.geometry("500x300")
+        self.resizable(False, False)
 
-        # File selection
-        file_layout = QtWidgets.QHBoxLayout()
-        self.file_path = QtWidgets.QLineEdit()
-        self.file_path.setReadOnly(True)
-        btn_browse = QtWidgets.QPushButton("Entrada (csv, xls, xlsx)")
-        btn_browse.clicked.connect(self.choose_input_file)
-        file_layout.addWidget(self.file_path)
-        file_layout.addWidget(btn_browse)
-        layout.addLayout(file_layout)
-
-        # Table name
-        t_layout = QtWidgets.QHBoxLayout()
-        t_layout.addWidget(QtWidgets.QLabel("Nome da tabela:"))
-        self.table_name_edit = QtWidgets.QLineEdit()
-        t_layout.addWidget(self.table_name_edit)
-        layout.addLayout(t_layout)
-
-        # Mode selection + primary key selection
-        mode_layout = QtWidgets.QHBoxLayout()
-        mode_layout.addWidget(QtWidgets.QLabel("Função:"))
-
-        self.mode_combo = QtWidgets.QComboBox()
-        self.mode_combo.addItems(["INSERT", "UPDATE", "UPDATE OR INSERT (MATCHING_ID)"])
-        self.mode_combo.currentIndexChanged.connect(self.mode_changed)
-        mode_layout.addWidget(self.mode_combo)
-
-        # Label + combo de chave primária (aparecem apenas para UPDATE e UPSERT)
-        self.pk_label = QtWidgets.QLabel("Chave Primária:")
-        self.pk_combo = QtWidgets.QComboBox()
-        self.pk_label.setVisible(False)
-        self.pk_combo.setVisible(False)
-
-        mode_layout.addWidget(self.pk_label)
-        mode_layout.addWidget(self.pk_combo)
-
-        layout.addLayout(mode_layout)
-
-        # Save path
-        save_layout = QtWidgets.QHBoxLayout()
-        self.save_path = QtWidgets.QLineEdit()
-        self.save_path.setReadOnly(True)
-        btn_save = QtWidgets.QPushButton("Saída (sql)")
-        btn_save.clicked.connect(self.choose_output_file)
-        save_layout.addWidget(self.save_path)
-        save_layout.addWidget(btn_save)
-        layout.addLayout(save_layout)
-
-        # Execute + progress
-        control_layout = QtWidgets.QHBoxLayout()
-        self.execute_btn = QtWidgets.QPushButton("Executar")
-        self.execute_btn.clicked.connect(self.execute)
-        self.progress = QtWidgets.QProgressBar()
-        self.progress.setRange(0, 0)
-        self.progress.setVisible(False)
-        control_layout.addWidget(self.execute_btn)
-        control_layout.addWidget(self.progress)
-        layout.addLayout(control_layout)
-
-        # Status
-        self.status_label = QtWidgets.QLabel("")
-        layout.addWidget(self.status_label)
-
-        self.setCentralWidget(w)
         self.df = None  # DataFrame carregado
+        self.worker_thread = None
+        self.queue = queue.Queue()  # fila para comunicação com a thread
+        self.after(100, self.process_queue)  # verifica a fila periodicamente
+
+        self.create_widgets()
+        self.center_window()
+
+    def center_window(self):
+        self.update_idletasks()
+        width = self.winfo_width()
+        height = self.winfo_height()
+        x = (self.winfo_screenwidth() // 2) - (width // 2)
+        y = (self.winfo_screenheight() // 2) - (height // 2)
+        self.geometry(f"{width}x{height}+{x}+{y}")
+
+    def create_widgets(self):
+        # Frame principal com padding
+        main = tb.Frame(self, padding=10)
+        main.pack(fill=BOTH, expand=True)
+
+        # Linha 0: Arquivo de entrada
+        row0 = tb.Frame(main)
+        row0.pack(fill=X, pady=5)
+        tb.Label(row0, text="Arquivo entrada:", width=15, anchor=E).pack(
+            side=LEFT, padx=(0, 5)
+        )
+        self.entry_input = tb.Entry(row0, state="readonly")
+        self.entry_input.pack(side=LEFT, fill=X, expand=True, padx=(0, 5))
+        tb.Button(
+            row0,
+            text="Procurar",
+            command=self.choose_input_file,
+            bootstyle="primary-outline",
+        ).pack(side=LEFT)
+
+        # Linha 1: Nome da tabela
+        row1 = tb.Frame(main)
+        row1.pack(fill=X, pady=5)
+        tb.Label(row1, text="Nome da tabela:", width=15, anchor=E).pack(
+            side=LEFT, padx=(0, 5)
+        )
+        self.entry_table = tb.Entry(row1)
+        self.entry_table.pack(side=LEFT, fill=X, expand=True)
+
+        # Linha 2: Modo e chave primária
+        row2 = tb.Frame(main)
+        row2.pack(fill=X, pady=5)
+
+        tb.Label(row2, text="Função:", width=15, anchor=E).pack(side=LEFT, padx=(0, 5))
+        self.combo_mode = tb.Combobox(
+            row2,
+            values=["INSERT", "UPDATE", "UPDATE OR INSERT"],
+            state="readonly",
+            width=20,
+        )
+        self.combo_mode.current(0)
+        self.combo_mode.pack(side=LEFT, padx=(0, 10))
+        self.combo_mode.bind("<<ComboboxSelected>>", self.mode_changed)
+
+        self.label_pk = tb.Label(row2, text="Chave Primária:")
+        self.label_pk.pack(side=LEFT, padx=(0, 5))
+        self.combo_pk = tb.Combobox(row2, values=[], state="readonly", width=20)
+        self.combo_pk.pack(side=LEFT)
+        # Inicialmente invisível
+        self.label_pk.pack_forget()
+        self.combo_pk.pack_forget()
+
+        # Linha 3: Arquivo de saída
+        row3 = tb.Frame(main)
+        row3.pack(fill=X, pady=5)
+        tb.Label(row3, text="Salvar SQL em:", width=15, anchor=E).pack(
+            side=LEFT, padx=(0, 5)
+        )
+        self.entry_output = tb.Entry(row3, state="readonly")
+        self.entry_output.pack(side=LEFT, fill=X, expand=True, padx=(0, 5))
+        tb.Button(
+            row3,
+            text="Salvar como",
+            command=self.choose_output_file,
+            bootstyle="primary-outline",
+        ).pack(side=LEFT)
+
+        # Linha 4: Botão executar e barra de progresso
+        row4 = tb.Frame(main)
+        row4.pack(fill=X, pady=10)
+        self.btn_executar = tb.Button(
+            row4, text="Executar", command=self.execute, bootstyle="success", width=15
+        )
+        self.btn_executar.pack(side=LEFT, padx=(0, 10))
+
+        self.progress = tb.Progressbar(row4, mode="indeterminate", bootstyle="striped")
+        self.progress.pack(side=LEFT, fill=X, expand=True)
+        self.progress.pack_forget()  # inicialmente oculto
+
+        # Linha 5: Status
+        self.status_label = tb.Label(main, text="", anchor=W, bootstyle="secondary")
+        self.status_label.pack(fill=X, pady=5)
 
     def choose_input_file(self):
-        fname, _ = QtWidgets.QFileDialog.getOpenFileName(
-            self, "Selecione o arquivo", "", "Tabelas (*.csv *.xls *.xlsx);;Todos os arquivos (*)"
+        fname = filedialog.askopenfilename(
+            title="Selecione o arquivo",
+            filetypes=[("Tabelas", "*.csv *.xls *.xlsx"), ("Todos os arquivos", "*.*")],
         )
         if not fname:
             return
-        self.file_path.setText(fname)
-        # tenta ler com pandas
+        self.entry_input.config(state="normal")
+        self.entry_input.delete(0, tk.END)
+        self.entry_input.insert(0, fname)
+        self.entry_input.config(state="readonly")
+
         try:
             ext = Path(fname).suffix.lower()
             if ext in [".xls", ".xlsx"]:
-                # read excel
                 df = pd.read_excel(fname, dtype=object)
             else:
-                # assume csv: tentar autodetect separator
-                df = pd.read_csv(fname, dtype=object, sep=';', engine='python') # type: ignore
+                try:
+                    df = pd.read_csv(
+                        fname,
+                        dtype=object,
+                        sep=None,
+                        engine="python",
+                        encoding="utf-8-sig",
+                    )
+                except UnicodeDecodeError:
+                    df = pd.read_csv(
+                        fname,
+                        dtype=object,
+                        sep=None,
+                        engine="python",
+                        encoding="latin-1",
+                    )
         except Exception as e:
-            QtWidgets.QMessageBox.critical(
-                self, "Erro ao ler arquivo", f"Não foi possível ler o arquivo:\n{e}"
+            messagebox.showerror(
+                "Erro ao ler arquivo", f"Não foi possível ler o arquivo:\n{e}"
             )
             return
-        # normaliza colunas para string
-        df.columns = df.columns.map(lambda c: str(c).strip())
+
+        # Limpeza de caracteres problemáticos (incluindo BOM)
+        def clean_string(x):
+            if isinstance(x, str):
+                return x.replace("\ufeff", "").replace("\u00a0", " ").replace("Â", "")
+            return x
+
+        df = df.map(clean_string)
+        df.columns = [
+            str(col)
+            .strip()
+            .replace("\ufeff", "")
+            .replace("\u00a0", " ")
+            .replace("Â", "")
+            for col in df.columns
+        ]
+
         self.df = df
-        # popula pk_combo
-        self.pk_combo.clear()
-        self.pk_combo.addItems(list(self.df.columns))
-        # mostra pk combo se necessário
-        self.mode_changed()
-        self.status_label.setText(
-            f"Arquivo carregado: {len(df)} Linhas, {len(df.columns)} Colunas"
+        self.combo_pk.config(values=list(df.columns))
+        self.status_label.config(
+            text=f"Arquivo carregado: {len(df)} linhas, {len(df.columns)} colunas"
         )
 
+        # Atualiza visibilidade da PK conforme modo atual
+        self.mode_changed()
+
     def choose_output_file(self):
-        fname, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self, "Salvar arquivo .sql como", "script.sql", "Arquivo SQL (*.sql);;Todos os arquivos (*)"
+        default_table = self.entry_table.get().strip()
+        default_name = f"{default_table}.sql" if default_table else "script.sql"
+        fname = filedialog.asksaveasfilename(
+            title="Salvar SQL como",
+            defaultextension=".sql",
+            initialfile=default_name,
+            filetypes=[("Arquivo SQL", "*.sql"), ("Todos os arquivos", "*.*")],
         )
         if not fname:
             return
-        # assegura extensão .sql
         if not fname.lower().endswith(".sql"):
             fname += ".sql"
-        self.save_path.setText(fname)
+        self.entry_output.config(state="normal")
+        self.entry_output.delete(0, tk.END)
+        self.entry_output.insert(0, fname)
+        self.entry_output.config(state="readonly")
 
-    def mode_changed(self):
-        idx = self.mode_combo.currentIndex()
-        show_pk = idx in (1, 2)  # 1 = UPDATE, 2 = UPSERT
-        self.pk_label.setVisible(show_pk)
-        self.pk_combo.setVisible(show_pk)
+    def mode_changed(self, event=None):
+        mode = self.combo_mode.get()
+        show_pk = mode in ("UPDATE", "UPDATE OR INSERT")
+        if show_pk:
+            self.label_pk.pack(side=LEFT, padx=(0, 5), before=self.combo_pk)
+            self.combo_pk.pack(side=LEFT, before=self.label_pk)  # ajuste fino
+        else:
+            self.label_pk.pack_forget()
+            self.combo_pk.pack_forget()
 
     def execute(self):
-        # validações
+        # Validações
         if self.df is None:
-            QtWidgets.QMessageBox.warning(
-                self, "Aviso", "Selecione primeiro o arquivo de entrada."
-            )
+            messagebox.showwarning("Aviso", "Selecione primeiro o arquivo de entrada.")
             return
-        table = self.table_name_edit.text().strip()
+        table = self.entry_table.get().strip()
         if not table:
-            QtWidgets.QMessageBox.warning(
-                self, "Aviso", "Digite o nome da tabela."
-            )
+            messagebox.showwarning("Aviso", "Digite o nome da tabela.")
             return
-        out = self.save_path.text().strip()
+        out = self.entry_output.get().strip()
         if not out:
-            QtWidgets.QMessageBox.warning(
-                self, "Aviso", "Selecione o caminho para salvar o .sql resultante."
+            messagebox.showwarning(
+                "Aviso", "Selecione o caminho para salvar o arquivo .sql."
             )
             return
-        mode_idx = self.mode_combo.currentIndex()
-        selected_text = self.mode_combo.currentText().upper()
-        if "INSERT" in selected_text and "UPDATE" not in selected_text:
+
+        mode_text = self.combo_mode.get()
+        if mode_text == "INSERT":
             mode = "insert"
-        elif selected_text.startswith("UPDATE"):
+        elif mode_text == "UPDATE":
             mode = "update"
-        elif "UPDATE OR INSERT (MATCHING_ID)" in selected_text:
+        else:  # "UPDATE OR INSERT"
             mode = "upsert"
-        else:
-            raise ValueError("ERRO DE SISTEMA - Modo desconhecido")
 
-        # desabilita UI
-        self.execute_btn.setEnabled(False)
-        self.progress.setVisible(True)
-        self.status_label.setText("Processando...")
+        pk = None
+        if mode in ("update", "upsert"):
+            pk = self.combo_pk.get().strip()
+            if not pk:
+                messagebox.showwarning("Aviso", "Selecione a coluna de chave primária.")
+                return
 
-        # Thread worker
-        max_workers = multiprocessing.cpu_count() or 1
-        pk = self.pk_combo.currentText().strip() if self.pk_combo.isVisible() else None
+        # Desabilita botão e mostra progresso
+        self.btn_executar.config(state=DISABLED)
+        self.progress.pack(side=LEFT, fill=X, expand=True, padx=(10, 0))
+        self.progress.start(10)  # animação indeterminada
+        self.status_label.config(text="Processando...")
 
-        self.worker = WorkerThread(self.df, table, mode, pk, max_workers)
-        self.worker.finished.connect(lambda stmts: self.on_generation_finished(stmts, out))
-        self.worker.error.connect(self.on_generation_error)
-        self.worker.start()
+        # Inicia thread
+        self.queue = queue.Queue()
+        self.worker_thread = threading.Thread(
+            target=self._worker,
+            args=(self.df, table, mode, pk, self.queue),
+            daemon=True,
+        )
+        self.worker_thread.start()
 
-    def on_generation_error(self, msg):
-        self.progress.setVisible(False)
-        self.execute_btn.setEnabled(True)
-        QtWidgets.QMessageBox.critical(self, "Erro", msg)
-        self.status_label.setText("Erro durante geração.")
-        # encerra thread
-        if hasattr(self, "worker") and self.worker:
-            self.worker.quit()
-            self.worker.wait()
-            self.worker = None
-
-    def on_generation_finished(self, stmts: list, out_path: str):
+    def _worker(self, df, table, mode, pk, q):
+        """Executa em thread separada."""
         try:
-            with open(out_path, "w", encoding="windows-1252", errors="replace") as f:
+            max_workers = multiprocessing.cpu_count() or 1
+            stmts = generate_script(df, table, mode, pk, max_workers)
+            q.put(("success", stmts))
+        except Exception as e:
+            q.put(("error", str(e)))
+
+    def process_queue(self):
+        """Verifica a fila e atualiza a GUI."""
+        try:
+            while True:
+                msg = self.queue.get_nowait()
+                if msg[0] == "success":
+                    stmts = msg[1]
+                    self._on_success(stmts)
+                elif msg[0] == "error":
+                    self._on_error(msg[1])
+        except queue.Empty:
+            pass
+        finally:
+            self.after(100, self.process_queue)
+
+    def _on_success(self, stmts):
+        """Chamado quando a geração termina com sucesso."""
+        out_path = self.entry_output.get()
+        try:
+            with open(out_path, "w", encoding="utf-8") as f:
                 for s in stmts:
                     f.write(s + "\n")
-            self.status_label.setText(
-                f"Concluído. {len(stmts)} resultados salvos em {out_path}"
-            )
-            QtWidgets.QMessageBox.information(
-                self, "Concluído", f"Arquivo salvo em:\n{out_path}"
-            )
+            self.status_label.config(text=f"Concluído. {len(stmts)} instruções salvas.")
+            messagebox.showinfo("Concluído", f"Arquivo salvo em:\n{out_path}")
         except Exception as e:
-            QtWidgets.QMessageBox.critical(self, "Erro ao salvar", str(e))
-            self.status_label.setText("Erro ao salvar arquivo.")
+            messagebox.showerror("Erro ao salvar", str(e))
+            self.status_label.config(text="Erro ao salvar arquivo.")
         finally:
-            self.progress.setVisible(False)
-            self.execute_btn.setEnabled(True)
-            # encerra thread
-            if hasattr(self, "worker") and self.worker:
-                self.worker.quit()
-                self.worker.wait()
-                self.worker = None
+            self._finish()
+
+    def _on_error(self, msg):
+        messagebox.showerror("Erro", msg)
+        self.status_label.config(text="Erro durante geração.")
+        self._finish()
+
+    def _finish(self):
+        """Restaura a interface após a conclusão/erro."""
+        self.progress.stop()
+        self.progress.pack_forget()
+        self.btn_executar.config(state=NORMAL)
+        self.worker_thread = None
 
 
 # ---------------------------
-# Entry point
+# Ponto de entrada
 # ---------------------------
 
 
 def main():
-    app = QtWidgets.QApplication(sys.argv)
-    win = MainWindow()
-    win.show()
-    sys.exit(app.exec())
+    app = SqlGeneratorApp()
+    app.mainloop()
 
 
 if __name__ == "__main__":
