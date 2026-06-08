@@ -1,0 +1,125 @@
+EXECUTE PROCEDURE UTIL_DEACTIVEALLTRIGGERS;
+
+COMMIT;
+
+DELETE FROM RECEBIMENTOS
+WHERE
+    ARECEBER_ID IN (
+        SELECT
+            ARECEBER_ID
+        FROM
+            ARECEBER
+        WHERE
+            ARECEBER_SALDO = 0
+    );
+
+COMMIT;
+
+UPDATE ARECEBER
+SET
+    SAIDAS_ID = NULL
+WHERE
+    SAIDAS_ID IN (
+        SELECT
+            SAIDAS_ID
+        FROM
+            SAIDAS
+        WHERE
+            SAIDA_DATA_EMISSAO < '31.12.2024'
+    );
+
+COMMIT;
+
+DELETE FROM SAIDASITENS
+WHERE
+    SAIDAS_ID IN (
+        SELECT
+            SAIDAS_ID
+        FROM
+            SAIDAS
+        WHERE
+            SAIDA_DATA_EMISSAO < '31.12.2024'
+    );
+
+COMMIT;
+
+DELETE FROM SAIDASITENS
+WHERE
+    ENTREGAITEM_ID IN (
+        SELECT
+            EI.ID
+        FROM
+            ENTREGASITENS EI
+            JOIN ENTREGAS E ON E.ID = EI.ENTREGAS_ID
+        WHERE
+            E.DATA_EMISSAO < '31.12.2024'
+    );
+
+COMMIT;
+
+UPDATE ENTREGASITENS
+SET
+    SAIDAITEM_ID = NULL
+WHERE
+    ENTREGAS_ID IN (
+        SELECT
+            ID
+        FROM
+            ENTREGAS
+        WHERE
+            DATA_EMISSAO < '31.12.2024'
+    );
+
+COMMIT;
+
+DELETE FROM ENTREGASITENS
+WHERE
+    ENTREGAS_ID IN (
+        SELECT
+            ID
+        FROM
+            ENTREGAS
+        WHERE
+            DATA_EMISSAO < '31.12.2024'
+    );
+
+COMMIT;
+
+UPDATE SAIDAS
+SET
+    ENTREGAS_ID = 0
+WHERE
+    ENTREGAS_ID IN (
+        SELECT
+            ID
+        FROM
+            ENTREGAS
+        WHERE
+            DATA_EMISSAO < '31.12.2024'
+    );
+
+DELETE FROM ENTREGAS
+WHERE
+    DATA_EMISSAO < '31.12.2024';
+
+COMMIT;
+
+DELETE FROM ARECEBER
+WHERE
+    ARECEBER_SALDO = 0
+    AND ARECEBER.ENTREGAS_ID IN (
+        SELECT
+            ENTREGAS_ID
+        FROM
+            ENTREGAS
+        WHERE
+            QTDE_PARCELAS = 1
+    );
+
+DELETE FROM SAIDAS
+WHERE
+    SAIDA_DATA_EMISSAO < '31.12.2024';
+
+COMMIT;
+
+EXECUTE PROCEDURE UTIL_REACTIVATEALLTRIGGERS;

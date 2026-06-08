@@ -1,0 +1,722 @@
+import sys
+import os
+import re
+from lxml import etree
+from concurrent.futures import ThreadPoolExecutor
+import pandas as pd
+from PyQt6.QtWidgets import (
+    QApplication,
+    QMainWindow,
+    QLabel,
+    QPushButton,
+    QWidget,
+    QFileDialog,
+    QDialog,
+    QComboBox,
+    QLineEdit,
+    QMessageBox,
+    QTableWidget,
+    QTableWidgetItem,
+    QHBoxLayout,
+    QVBoxLayout,
+    QGroupBox,
+    QHeaderView,
+)
+from PyQt6.QtCore import Qt, QThreadPool, QRunnable
+from PyQt6.QtGui import QIcon
+
+# Namespace padrão das NFCe
+NAMESPACES = {"ns": "http://www.portalfiscal.inf.br/nfe"}
+
+# Mapeamento padrão dos campos (nome, XPath, escopo)
+DEFAULT_FIELDS = [
+    ("N NF", "//ns:infNFe/ns:ide/ns:nNF", "documento"),
+    ("Modelo", "//ns:infNFe/ns:ide/ns:mod", "documento"),
+    ("Serie", "//ns:infNFe/ns:ide/ns:serie", "documento"),
+    ("NItem", "@nItem", "item"),
+    ("Código", "ns:prod/ns:cProd", "item"),
+    ("Produto", "ns:prod/ns:xProd", "item"),
+    ("NCM", "ns:prod/ns:NCM", "item"),
+    ("Quantidade", "ns:prod/ns:qCom", "item"),
+    ("Valor Un", "ns:prod/ns:vUnCom", "item"),
+    ("Desconto", "ns:prod/ns:vDesc", "item"),
+    ("Origem ICMS", "ns:imposto/ns:ICMS/*/ns:orig", "item"),
+    ("CST ICMS", "ns:imposto/ns:ICMS/*/ns:CST", "item"),
+    ("CFOP", "ns:prod/ns:CFOP", "item"),
+    ("BC ICMS", "ns:imposto/ns:ICMS/*/ns:vBC", "item"),
+    ("Aliq ICMS", "ns:imposto/ns:ICMS/*/ns:pICMS", "item"),
+    ("Valor ICMS", "ns:imposto/ns:ICMS/*/ns:vICMS", "item"),
+    ("BC ICMS ST", "ns:imposto/ns:ICMS/ns:ICMS60/ns:vBCSTRet", "item"),
+    ("ICMS Sub", "ns:imposto/ns:ICMS/ns:ICMS60/ns:vICMSSubstituto", "item"),
+    ("ICMS Ret", "ns:imposto/ns:ICMS/ns:ICMS60/ns:vICMSSTRet", "item"),
+    ("CST PIS", "ns:imposto/ns:PIS/*/ns:CST", "item"),
+    ("BC PIS", "ns:imposto/ns:PIS/*/ns:vBC", "item"),
+    ("VL PIS", "ns:imposto/ns:PIS/*/ns:vPIS", "item"),
+    ("CST COFINS", "ns:imposto/ns:COFINS/*/ns:CST", "item"),
+    ("BC COFINS", "ns:imposto/ns:COFINS/*/ns:vBC", "item"),
+    ("VL COFINS", "ns:imposto/ns:COFINS/*/ns:vCOFINS", "item"),
+]
+
+
+def xpath_to_regex(xpath):
+    """Converte um XPath simples em regex com lookbehind/lookahead."""
+    if xpath.startswith("@"):
+        attr_name = xpath[1:]
+        return rf'(?<=[ "\']){attr_name}[ "\']?=[ "\']?)([^"\'<>]+)(?=[ "\']?[ />])'
+    tag_name = xpath.split("/")[-1].split(":")[-1]
+    tag_name = re.escape(tag_name)
+    return rf"(?<=<ns?:{tag_name}>)(.*?)(?=</ns?:{tag_name}>)"
+
+
+def get_default_fields_for_mode(mode):
+    """Retorna lista de campos padrão de acordo com o modo (Tag ou Regex)."""
+    if mode == "Tag":
+        return [list(f) for f in DEFAULT_FIELDS]
+    elif mode == "Regex":
+        return [
+            [nome, xpath_to_regex(xpath), escopo]
+            for nome, xpath, escopo in DEFAULT_FIELDS
+        ]
+    else:
+        return []
+
+
+class XMLProcessor(QRunnable):
+    def __init__(self, file_path, fields, grouping_field_name, content_mode):
+        super().__init__()
+        self.file_path = file_path
+        self.fields = fields
+        self.grouping_field_name = grouping_field_name
+        self.content_mode = content_mode  # 'Tag' ou 'Regex'
+        self.result = None
+
+    def run(self):
+        self.result = self.process_xml()
+
+    def process_xml(self):
+        try:
+            parser = etree.XMLParser(recover=True, encoding="utf-8")
+            tree = etree.parse(self.file_path, parser)
+            root = tree.getroot()
+
+            doc_data = {}
+            for field_name, expr, scope in self.fields:
+                if scope == "documento":
+                    value = self._extract_value(root, expr)
+                    doc_data[field_name] = value
+
+            items_data = []
+            dets = root.xpath("//ns:det", namespaces=NAMESPACES)
+            if not dets:
+                items_data.append({})
+            else:
+                for det in dets:
+                    item_row = {}
+                    for field_name, expr, scope in self.fields:
+                        if scope == "item":
+                            value = self._extract_value(det, expr)
+                            item_row[field_name] = value
+                    items_data.append(item_row)
+
+            rows = []
+            for item in items_data:
+                row = doc_data.copy()
+                row.update(item)
+                rows.append(row)
+            return rows
+        except Exception as e:
+            print(f"Erro ao processar {self.file_path}: {e}")
+            return []
+
+    def _extract_value(self, element, expr):
+        try:
+            if self.content_mode == "Tag":
+                if expr.startswith("@"):
+                    return element.get(expr[1:])
+                else:
+                    elems = element.xpath(expr, namespaces=NAMESPACES)
+                    return elems[0].text.strip() if elems else None
+            else:  # Regex
+                root = element.getroottree().getroot()
+                xml_str = etree.tostring(root, encoding="unicode")
+                match = re.search(expr, xml_str, re.DOTALL)
+                if match:
+                    return (
+                        match.group(1).strip()
+                        if match.lastindex
+                        else match.group(0).strip()
+                    )
+                return None
+        except:
+            return None
+
+
+class ShowFieldsDialog(QDialog):
+    def __init__(self, title, fields, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(title)
+        self.resize(700, 400)
+        layout = QVBoxLayout(self)
+        table = QTableWidget()
+        table.setColumnCount(3)
+        table.setHorizontalHeaderLabels(["Nome", "Expressão", "Escopo"])
+        table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        table.setRowCount(len(fields))
+        for i, (nome, expr, escopo) in enumerate(fields):
+            table.setItem(i, 0, QTableWidgetItem(nome))
+            table.setItem(i, 1, QTableWidgetItem(expr))
+            table.setItem(i, 2, QTableWidgetItem(escopo))
+        layout.addWidget(table)
+        btn = QPushButton("Fechar")
+        btn.clicked.connect(self.accept)
+        layout.addWidget(btn)
+
+
+class XMLExtractorApp(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.file_paths = []
+        self.save_location = ""
+        self.fields = get_default_fields_for_mode("Tag")
+        self.initUI()
+
+    def initUI(self):
+        if hasattr(sys, "_MEIPASS"):
+            icon_path = os.path.join(sys._MEIPASS, "icon.ico")
+        else:
+            icon_path = os.path.abspath("icon.ico")
+        self.setWindowTitle("XML Scrapper")
+        self.setGeometry(100, 100, 900, 650)
+        self.setWindowIcon(QIcon(icon_path))
+
+        self.setStyleSheet("""
+            QWidget { color: white; font-size: 14px; font-family: Arial; background-color: #1f1f1f; }
+            QPushButton { background-color: #7d0e0e; color: white; border-radius: 5px; padding: 5px; }
+            QPushButton:hover { background-color: #9d0e0e; }
+            QLabel { font-weight: bold; margin: 5px 0; }
+            QLineEdit, QTextEdit { background-color: #4f4f4f; border: 1px solid #BDC3C7; border-radius: 5px; padding: 5px; }
+            QComboBox { background-color: #303134; color: white; border-radius: 4px; padding-left: 10px; }
+            QComboBox::drop-down:button { background-color: #7d0e0e; width: 15px; border-radius: 4px; }
+            QComboBox::drop-down:hover { background-color: #9d0e0e; }
+        """)
+
+        central = QWidget()
+        self.setCentralWidget(central)
+        layout = QVBoxLayout(central)
+
+        # --- Arquivos ---
+        file_group = QGroupBox("Arquivos de Entrada")
+        file_layout = QHBoxLayout()
+        self.select_function_combo = QComboBox()
+        self.select_function_combo.addItems(["Pasta", "Arquivos"])
+        self.select_button = QPushButton("Selecionar")
+        self.select_button.clicked.connect(self.select_files_or_folder)
+        self.file_count_label = QLabel("Arquivos Selecionados: 0")
+        file_layout.addWidget(QLabel("Tipo:"))
+        file_layout.addWidget(self.select_function_combo)
+        file_layout.addWidget(self.select_button)
+        file_layout.addWidget(self.file_count_label)
+        file_layout.addStretch()
+        file_group.setLayout(file_layout)
+        layout.addWidget(file_group)
+
+        # --- Agrupamento ---
+        group_group = QGroupBox("Filtro de Agrupamento")
+        group_layout = QVBoxLayout()
+        self.grouping_mode_combo = QComboBox()
+        self.grouping_mode_combo.addItems(["Padrão", "Tag", "Regex"])
+        self.grouping_mode_combo.currentTextChanged.connect(
+            self.on_grouping_mode_changed
+        )
+        group_layout.addWidget(self.grouping_mode_combo)
+
+        # Campo para Tag/Regex (só visível quando não padrão)
+        self.grouping_input = QLineEdit()
+        self.grouping_input.setPlaceholderText("Tag (ex: ide > nNF) ou Regex")
+        self.grouping_input.setEnabled(False)
+        group_layout.addWidget(self.grouping_input)
+
+        # Botão para exibir o campo padrão (substitui o placeholder antigo)
+        self.show_default_grouping_btn = QPushButton("Exibir Campos Padrão")
+        self.show_default_grouping_btn.setVisible(False)
+        self.show_default_grouping_btn.clicked.connect(
+            self.show_default_grouping_fields
+        )
+        group_layout.addWidget(self.show_default_grouping_btn)
+
+        self.grouping_check_btn = QPushButton("Verificar contagem")
+        self.grouping_check_btn.clicked.connect(self.check_grouping_count)
+        self.grouping_check_btn.setEnabled(False)
+        group_layout.addWidget(self.grouping_check_btn)
+        self.grouping_count_label = QLabel("Encontrados: 0")
+        group_layout.addWidget(self.grouping_count_label)
+
+        group_group.setLayout(group_layout)
+        layout.addWidget(group_group)
+
+        # --- Conteúdo ---
+        content_group = QGroupBox("Filtro de Conteúdo (Campos a extrair)")
+        content_layout = QVBoxLayout()
+        self.content_mode_combo = QComboBox()
+        self.content_mode_combo.addItems(
+            [
+                "Padrão (XPath)",
+                "Regex Padrão",
+                "Tag (Personalizado)",
+                "Regex (Personalizado)",
+            ]
+        )
+        self.content_mode_combo.currentTextChanged.connect(self.on_content_mode_changed)
+        content_layout.addWidget(self.content_mode_combo)
+
+        # Botão para exibir campos padrão (substitui o placeholder de texto)
+        self.show_default_content_btn = QPushButton("Exibir Campos Padrão")
+        self.show_default_content_btn.setVisible(False)
+        self.show_default_content_btn.clicked.connect(self.show_default_content_fields)
+        content_layout.addWidget(self.show_default_content_btn)
+
+        # Área para modo personalizado
+        self.custom_widget = QWidget()
+        custom_layout = QVBoxLayout(self.custom_widget)
+        self.edit_fields_btn = QPushButton("Editar Campos (Personalizado)")
+        self.edit_fields_btn.clicked.connect(self.open_fields_editor)
+        self.edit_fields_btn.setEnabled(False)
+        custom_layout.addWidget(self.edit_fields_btn)
+        self.fields_summary = QLabel("Nenhum campo definido")
+        self.fields_summary.setWordWrap(True)
+        self.fields_summary.setStyleSheet("color: #cccccc; font-size: 11px;")
+        custom_layout.addWidget(self.fields_summary)
+        self.content_check_btn = QPushButton("Verificar validade do conteúdo")
+        self.content_check_btn.clicked.connect(self.check_content_validity)
+        self.content_check_btn.setEnabled(False)
+        custom_layout.addWidget(self.content_check_btn)
+        self.content_check_label = QLabel("Conteúdo válido: Não verificado")
+        custom_layout.addWidget(self.content_check_label)
+
+        content_layout.addWidget(self.custom_widget)
+        content_group.setLayout(content_layout)
+        layout.addWidget(content_group)
+
+        # --- Saída ---
+        save_group = QGroupBox("Arquivo de Saída")
+        save_layout = QHBoxLayout()
+        self.save_location_btn = QPushButton("Selecionar local")
+        self.save_location_btn.clicked.connect(self.select_save_location)
+        self.save_location_label = QLabel("Nenhum local selecionado")
+        self.save_location_label.setWordWrap(True)
+        save_layout.addWidget(self.save_location_btn)
+        save_layout.addWidget(self.save_location_label, 1)
+        save_group.setLayout(save_layout)
+        layout.addWidget(save_group)
+
+        # Botão extrair
+        self.extract_btn = QPushButton("EXTRAIR")
+        self.extract_btn.setFixedHeight(60)
+        self.extract_btn.setStyleSheet("font-size: 24px; background-color: #9d0e0e;")
+        self.extract_btn.clicked.connect(self.start_extraction)
+        layout.addWidget(self.extract_btn)
+
+        self.help_btn = QPushButton("?")
+        self.help_btn.setFixedSize(30, 30)
+        self.help_btn.move(self.width() - 40, 10)
+        self.help_btn.clicked.connect(self.show_help)
+
+        self._update_ui_state()
+
+    def _update_ui_state(self):
+        group_mode = self.grouping_mode_combo.currentText()
+        if group_mode == "Padrão":
+            self.grouping_input.setVisible(False)
+            self.show_default_grouping_btn.setVisible(True)
+            self.grouping_check_btn.setEnabled(False)
+        else:
+            self.grouping_input.setVisible(True)
+            self.show_default_grouping_btn.setVisible(False)
+            self.grouping_check_btn.setEnabled(bool(self.file_paths))
+
+        content_mode = self.content_mode_combo.currentText()
+        if content_mode in ("Padrão (XPath)", "Regex Padrão"):
+            self.show_default_content_btn.setVisible(True)
+            self.custom_widget.setVisible(False)
+        else:  # Personalizado
+            self.show_default_content_btn.setVisible(False)
+            self.custom_widget.setVisible(True)
+            self.edit_fields_btn.setEnabled(True)
+            self.content_check_btn.setEnabled(bool(self.file_paths))
+            self._update_fields_summary()
+
+    def show_default_grouping_fields(self):
+        """Exibe janela com o campo de agrupamento padrão (nNF)."""
+        fields = [("N NF", "//ns:infNFe/ns:ide/ns:nNF (XPath)", "documento")]
+        dialog = ShowFieldsDialog("Agrupamento Padrão", fields, self)
+        dialog.exec()
+
+    def show_default_content_fields(self):
+        """Exibe janela com os campos padrão de acordo com o modo atual (XPath ou Regex)."""
+        mode = self.content_mode_combo.currentText()
+        if mode == "Padrão (XPath)":
+            fields = DEFAULT_FIELDS
+            title = "Campos Padrão (XPath)"
+        else:  # Regex Padrão
+            fields = [
+                [nome, xpath_to_regex(xpath), escopo]
+                for nome, xpath, escopo in DEFAULT_FIELDS
+            ]
+            title = "Campos Padrão (Regex)"
+        dialog = ShowFieldsDialog(title, fields, self)
+        dialog.exec()
+
+    def _update_fields_summary(self):
+        if not self.fields:
+            self.fields_summary.setText(
+                "Nenhum campo definido. Clique em 'Editar Campos'."
+            )
+            return
+        text = "Campos atuais:\n"
+        for nome, expr, escopo in self.fields[:5]:
+            short_expr = expr[:50] + "..." if len(expr) > 50 else expr
+            text += f"  - {nome} ({escopo}): {short_expr}\n"
+        if len(self.fields) > 5:
+            text += f"  ... e mais {len(self.fields)-5} campo(s)"
+        self.fields_summary.setText(text)
+
+    def on_grouping_mode_changed(self, mode):
+        self._update_ui_state()
+
+    def on_content_mode_changed(self, mode):
+        self._update_ui_state()
+        if mode == "Tag (Personalizado)":
+            self.fields = get_default_fields_for_mode("Tag")
+            self._update_fields_summary()
+        elif mode == "Regex (Personalizado)":
+            self.fields = get_default_fields_for_mode("Regex")
+            self._update_fields_summary()
+
+    def show_help(self):
+        QMessageBox.information(
+            self,
+            "Ajuda",
+            "Agrupamento:\n"
+            "• Padrão: usa o campo 'N NF'.\n"
+            "• Tag: informe caminho hierárquico (ex: ide > nNF).\n"
+            "• Regex: informe uma expressão regular.\n\n"
+            "Conteúdo:\n"
+            "• Padrão (XPath): usa 25 campos com XPath.\n"
+            "• Regex Padrão: usa 25 campos com regex geradas automaticamente.\n"
+            "• Personalizado: defina seus próprios campos (nome, expressão, escopo).\n\n"
+            "Cada linha do Excel representa um item da nota, repetindo os dados do documento.",
+        )
+
+    def select_files_or_folder(self):
+        mode = self.select_function_combo.currentText()
+        if mode == "Pasta":
+            folder = QFileDialog.getExistingDirectory(self, "Selecionar Pasta")
+            if folder:
+                self.file_paths = [
+                    os.path.join(folder, f)
+                    for f in os.listdir(folder)
+                    if f.lower().endswith(".xml")
+                ]
+        else:
+            files, _ = QFileDialog.getOpenFileNames(
+                self, "Arquivos XML", "", "XML Files (*.xml)"
+            )
+            self.file_paths = files
+        self.file_count_label.setText(f"Arquivos Selecionados: {len(self.file_paths)}")
+        self._update_ui_state()
+
+    def select_save_location(self):
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Salvar Excel", "", "Excel Files (*.xlsx)"
+        )
+        if path:
+            self.save_location = path
+            self.save_location_label.setText(path)
+
+    def check_grouping_count(self):
+        if not self.file_paths or self.grouping_mode_combo.currentText() == "Padrão":
+            return
+        expr = self.grouping_input.text().strip()
+        if not expr:
+            QMessageBox.warning(self, "Aviso", "Informe uma Tag ou Regex.")
+            return
+        is_tag = self.grouping_mode_combo.currentText() == "Tag"
+        values = set()
+        for fp in self.file_paths:
+            try:
+                if is_tag:
+                    tree = etree.parse(fp)
+                    xpath = ".//" + "/".join([f"ns:{p}" for p in expr.split(" > ")])
+                    elems = tree.xpath(xpath, namespaces=NAMESPACES)
+                    for e in elems:
+                        if e.text:
+                            values.add(e.text.strip())
+                else:
+                    with open(fp, "r", encoding="utf-8") as f:
+                        content = f.read()
+                    matches = re.findall(expr, content)
+                    values.update(matches)
+            except:
+                continue
+        self.grouping_count_label.setText(f"Encontrados: {len(values)}")
+
+    def check_content_validity(self):
+        if not self.file_paths:
+            return
+        mode = self.content_mode_combo.currentText()
+        if mode not in ("Tag (Personalizado)", "Regex (Personalizado)"):
+            return
+        if not self.fields:
+            QMessageBox.warning(self, "Aviso", "Nenhum campo definido.")
+            return
+        fp = self.file_paths[0]
+        try:
+            tree = etree.parse(fp)
+            root = tree.getroot()
+            found = False
+            for nome, expr, escopo in self.fields:
+                if mode == "Tag (Personalizado)":
+                    if expr.startswith("@"):
+                        val = root.get(expr[1:])
+                    else:
+                        elems = root.xpath(expr, namespaces=NAMESPACES)
+                        val = elems[0].text if elems else None
+                    if val:
+                        found = True
+                        break
+                else:  # Regex
+                    xml_str = etree.tostring(root, encoding="unicode")
+                    if re.search(expr, xml_str, re.DOTALL):
+                        found = True
+                        break
+            self.content_check_label.setText(
+                "Conteúdo válido: Sim" if found else "Conteúdo válido: Não"
+            )
+        except Exception as e:
+            self.content_check_label.setText("Conteúdo válido: Erro na verificação")
+
+    def open_fields_editor(self):
+        mode = self.content_mode_combo.currentText()
+        if mode not in ("Tag (Personalizado)", "Regex (Personalizado)"):
+            return
+        real_mode = "Tag" if "Tag" in mode else "Regex"
+        dialog = EditFieldsDialog(self.fields, real_mode, self)
+        if dialog.exec():
+            self.fields = dialog.fields
+            self._update_fields_summary()
+
+    def start_extraction(self):
+        if not self.file_paths:
+            QMessageBox.warning(self, "Erro", "Nenhum arquivo XML selecionado.")
+            return
+        if not self.save_location:
+            QMessageBox.warning(self, "Erro", "Selecione o local de salvamento.")
+            return
+
+        # Agrupamento
+        group_mode = self.grouping_mode_combo.currentText()
+        if group_mode == "Padrão":
+            grouping_field_name = "N NF"
+            grouping_expr = None
+            grouping_is_tag = True
+        else:
+            grouping_expr = self.grouping_input.text().strip()
+            if not grouping_expr:
+                QMessageBox.warning(self, "Erro", "Informe a expressão de agrupamento.")
+                return
+            grouping_field_name = grouping_expr
+            grouping_is_tag = group_mode == "Tag"
+
+        # Conteúdo
+        content_mode = self.content_mode_combo.currentText()
+        if content_mode == "Padrão (XPath)":
+            fields_to_use = get_default_fields_for_mode("Tag")
+            extraction_mode = "Tag"
+        elif content_mode == "Regex Padrão":
+            fields_to_use = get_default_fields_for_mode("Regex")
+            extraction_mode = "Regex"
+        else:  # Personalizado
+            fields_to_use = self.fields
+            extraction_mode = "Tag" if "Tag" in content_mode else "Regex"
+
+        if not fields_to_use:
+            QMessageBox.warning(self, "Erro", "Nenhum campo definido para extração.")
+            return
+
+        # Garantir que o campo de agrupamento esteja na lista
+        if group_mode != "Padrão":
+            if not any(f[0] == grouping_field_name for f in fields_to_use):
+                if grouping_is_tag:
+                    xpath = ".//" + "/".join(
+                        [f"ns:{p}" for p in grouping_expr.split(" > ")]
+                    )
+                    fields_to_use.append([grouping_field_name, xpath, "documento"])
+                else:
+                    fields_to_use.append(
+                        [grouping_field_name, grouping_expr, "documento"]
+                    )
+
+        # Processar
+        self.extract_btn.setEnabled(False)
+        self.progress_label = QLabel("Processando...")
+        self.statusBar().addWidget(self.progress_label)
+
+        all_rows = []
+        total = len(self.file_paths)
+        for i, fp in enumerate(self.file_paths):
+            self.progress_label.setText(
+                f"Processando {i+1}/{total}: {os.path.basename(fp)}"
+            )
+            QApplication.processEvents()
+            proc = XMLProcessor(fp, fields_to_use, grouping_field_name, extraction_mode)
+            proc.run()
+            all_rows.extend(proc.result)
+
+        self.progress_label.setText("Gerando Excel...")
+        QApplication.processEvents()
+
+        try:
+            df = pd.DataFrame(all_rows)
+            if df.empty:
+                QMessageBox.warning(self, "Aviso", "Nenhum dado extraído.")
+                return
+            if grouping_field_name not in df.columns:
+                QMessageBox.critical(
+                    self,
+                    "Erro",
+                    f"Campo de agrupamento '{grouping_field_name}' não encontrado.",
+                )
+                return
+
+            with pd.ExcelWriter(self.save_location, engine="xlsxwriter") as writer:
+                for group_val, group_df in df.groupby(grouping_field_name):
+                    sheet_name = str(group_val).strip()
+                    for ch in r"[]:*?/\\":
+                        sheet_name = sheet_name.replace(ch, "_")
+                    sheet_name = sheet_name[:31] or "Sem_nome"
+                    group_df.to_excel(writer, sheet_name=sheet_name, index=False)
+            QMessageBox.information(
+                self, "Concluído", f"Arquivo salvo em:\n{self.save_location}"
+            )
+        except Exception as e:
+            QMessageBox.critical(self, "Erro", f"Falha ao salvar: {str(e)}")
+        finally:
+            self.extract_btn.setEnabled(True)
+            self.statusBar().removeWidget(self.progress_label)
+
+
+class EditFieldsDialog(QDialog):
+    def __init__(self, fields, mode, parent=None):
+        super().__init__(parent)
+        self.fields = fields
+        self.mode = mode
+        self.setWindowTitle(f"Editar Campos ({mode})")
+        self.resize(800, 500)
+        self.setModal(True)
+        layout = QVBoxLayout(self)
+        self.table = QTableWidget()
+        self.table.setColumnCount(3)
+        self.table.setHorizontalHeaderLabels(["Nome", "Expressão", "Escopo"])
+        self.table.horizontalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.Stretch
+        )
+        self._populate()
+        layout.addWidget(self.table)
+
+        btn_layout = QHBoxLayout()
+        add_btn = QPushButton("Adicionar")
+        edit_btn = QPushButton("Editar")
+        remove_btn = QPushButton("Remover")
+        restore_btn = QPushButton("Restaurar Padrão")
+        save_btn = QPushButton("Salvar")
+        cancel_btn = QPushButton("Cancelar")
+        add_btn.clicked.connect(self._add)
+        edit_btn.clicked.connect(self._edit)
+        remove_btn.clicked.connect(self._remove)
+        restore_btn.clicked.connect(self._restore)
+        save_btn.clicked.connect(self.accept)
+        cancel_btn.clicked.connect(self.reject)
+        btn_layout.addWidget(add_btn)
+        btn_layout.addWidget(edit_btn)
+        btn_layout.addWidget(remove_btn)
+        btn_layout.addWidget(restore_btn)
+        btn_layout.addStretch()
+        btn_layout.addWidget(save_btn)
+        btn_layout.addWidget(cancel_btn)
+        layout.addLayout(btn_layout)
+
+    def _populate(self):
+        self.table.setRowCount(len(self.fields))
+        for i, (nome, expr, escopo) in enumerate(self.fields):
+            self.table.setItem(i, 0, QTableWidgetItem(nome))
+            self.table.setItem(i, 1, QTableWidgetItem(expr))
+            self.table.setItem(i, 2, QTableWidgetItem(escopo))
+
+    def _add(self):
+        dialog = FieldEditDialog(self.mode, self)
+        if dialog.exec():
+            self.fields.append(dialog.get_data())
+            self._populate()
+
+    def _edit(self):
+        row = self.table.currentRow()
+        if row < 0:
+            QMessageBox.warning(self, "Seleção", "Selecione um campo.")
+            return
+        nome, expr, escopo = self.fields[row]
+        dialog = FieldEditDialog(self.mode, self, nome, expr, escopo)
+        if dialog.exec():
+            self.fields[row] = dialog.get_data()
+            self._populate()
+
+    def _remove(self):
+        row = self.table.currentRow()
+        if row >= 0:
+            del self.fields[row]
+            self._populate()
+
+    def _restore(self):
+        self.fields = get_default_fields_for_mode(self.mode)
+        self._populate()
+
+
+class FieldEditDialog(QDialog):
+    def __init__(self, mode, parent=None, nome="", expr="", escopo="item"):
+        super().__init__(parent)
+        self.mode = mode
+        self.setWindowTitle("Campo")
+        self.setModal(True)
+        layout = QVBoxLayout(self)
+        layout.addWidget(QLabel("Nome:"))
+        self.nome_edit = QLineEdit(nome)
+        layout.addWidget(self.nome_edit)
+        layout.addWidget(QLabel("Expressão:" if mode == "Tag" else "Regex:"))
+        self.expr_edit = QLineEdit(expr)
+        layout.addWidget(self.expr_edit)
+        layout.addWidget(QLabel("Escopo:"))
+        self.escopo_combo = QComboBox()
+        self.escopo_combo.addItems(["documento", "item"])
+        self.escopo_combo.setCurrentText(escopo)
+        layout.addWidget(self.escopo_combo)
+        btn_layout = QHBoxLayout()
+        ok_btn = QPushButton("OK")
+        cancel_btn = QPushButton("Cancelar")
+        ok_btn.clicked.connect(self.accept)
+        cancel_btn.clicked.connect(self.reject)
+        btn_layout.addWidget(ok_btn)
+        btn_layout.addWidget(cancel_btn)
+        layout.addLayout(btn_layout)
+
+    def get_data(self):
+        return (
+            self.nome_edit.text().strip(),
+            self.expr_edit.text().strip(),
+            self.escopo_combo.currentText(),
+        )
+
+
+if __name__ == "__main__":
+    app = QApplication(sys.argv)
+    window = XMLExtractorApp()
+    window.show()
+    sys.exit(app.exec())
