@@ -1,0 +1,5 @@
+[project]
+name = "Multi Sped"
+
+[tool.pyside6-project]
+files = ["main_window.py","main_window.ui","sped_model.py","sped_processor.py"]
