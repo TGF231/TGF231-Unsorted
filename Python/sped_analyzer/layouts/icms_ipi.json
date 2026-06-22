@@ -1,0 +1,31 @@
+{
+  "layout": "icms_ipi",
+  "_observacao": "Campos representativos do leiaute EFD ICMS/IPI, suficientes para testar a arquitetura genérica. Antes de usar em produção, confira a ordem exata de campos contra o Guia Prático EFD ICMS/IPI vigente para a versão do seu arquivo — os leiautes mudam entre versões.",
+  "registros": {
+    "C100": {
+      "pai": null,
+      "chave_agrupamento": ["SER", "NUM_DOC"],
+      "campos": [
+        "IND_OPER", "IND_EMIT", "COD_PART", "COD_MOD", "COD_SIT", "SER",
+        "NUM_DOC", "CHV_NFE", "DT_DOC", "DT_E_S", "VL_DOC",
+        "VL_DESC", "VL_MERC", "VL_BC_ICMS", "VL_ICMS", "VL_IPI"
+      ]
+    },
+    "C170": {
+      "pai": "C100",
+      "campos": [
+        "NUM_ITEM", "COD_ITEM", "DESCR_COMPL", "QTD", "UNID",
+        "VL_ITEM", "VL_DESC", "CST_ICMS", "CFOP", "VL_BC_ICMS",
+        "ALIQ_ICMS", "VL_ICMS"
+      ]
+    },
+    "C190": {
+      "pai": "C100",
+      "campos": [
+        "CST_ICMS", "CFOP", "ALIQ_ICMS", "VL_OPR", "VL_BC_ICMS",
+        "VL_ICMS", "VL_BC_ICMS_ST", "VL_ICMS_ST", "VL_RED_BC",
+        "VL_IPI", "COD_OBS"
+      ]
+    }
+  }
+}

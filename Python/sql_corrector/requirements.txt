@@ -1,0 +1,6 @@
+## Obrigatório
+pyodbc>=4.0.39
+
+## Opcionais, mas recomendados
+cryptography>=41.0.0   # criptografa a senha salva nos perfis de conexão
+openpyxl>=3.1.0        # habilita o botão "Exportar Excel..." na aba Relatório

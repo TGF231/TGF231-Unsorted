@@ -8,13 +8,14 @@ import threading
 class SpedApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("Analisador SPED Fiscal - C100/C170/C190")
-        self.root.geometry("620x480")
+        self.root.title("Analisador SPED Fiscal/Contribuições - C100/C170/C190")
+        self.root.geometry("620x520")
         self.root.resizable(True, True)
 
         # Variáveis
         self.arquivo_sped = tk.StringVar()
         self.filtro = tk.StringVar(value="todas")  # entrada, saida, todas
+        self.tipo_sped = tk.StringVar(value="Fiscal")  # Fiscal ou Contribuições
 
         # Interface
         self.criar_widgets()
@@ -30,6 +31,17 @@ class SpedApp:
         ttk.Button(
             frame_arquivo, text="Procurar...", command=self.selecionar_arquivo
         ).pack(side="left", padx=5)
+
+        # Frame de tipo de SPED
+        frame_tipo = ttk.LabelFrame(self.root, text="Tipo de SPED", padding=10)
+        frame_tipo.pack(fill="x", padx=10, pady=5)
+
+        ttk.Radiobutton(
+            frame_tipo, text="Fiscal", variable=self.tipo_sped, value="Fiscal"
+        ).pack(side="left", padx=10)
+        ttk.Radiobutton(
+            frame_tipo, text="Contribuições", variable=self.tipo_sped, value="Contribuições"
+        ).pack(side="left", padx=10)
 
         # Frame de filtro
         frame_filtro = ttk.LabelFrame(
@@ -147,7 +159,7 @@ class SpedApp:
                     if linha.startswith("|C100|"):
                         campos = linha.strip().split("|")
                         if len(campos) > 2:
-                            ind_oper = campos[2]
+                            ind_oper = campos[2]  # IND_OPER na posição 2 (após REG)
                             if ind_oper == "0":
                                 entradas += 1
                             elif ind_oper == "1":
@@ -177,6 +189,8 @@ class SpedApp:
             return
 
         cod_filtro = self._mapear_filtro()
+        tipo = self.tipo_sped.get()
+
         arquivo_saida = filedialog.asksaveasfilename(
             title="Salvar C170 como",
             defaultextension=".xlsx",
@@ -186,18 +200,37 @@ class SpedApp:
             return
 
         self.btn_exportar_c170.config(state="disabled")
-        self.status.config(text="Exportando itens C170...")
+        self.status.config(text=f"Exportando itens C170 ({tipo})...")
         threading.Thread(
             target=self._processar_c170,
-            args=(arquivo, cod_filtro, arquivo_saida),
+            args=(arquivo, cod_filtro, arquivo_saida, tipo),
             daemon=True,
         ).start()
 
-    def _processar_c170(self, caminho, cod_filtro, saida):
+    def _processar_c170(self, caminho, cod_filtro, saida, tipo):
         try:
             dados = []
             doc_atual = None
             oper_atual = None
+
+            # Define os nomes das colunas extras conforme o tipo
+            if tipo == "Contribuições":
+                # Layout C170 Contribuições: campos após COD_ITEM (índice 3) até o final
+                extra_cols = [
+                    'DESCR_COMPL', 'QTD', 'UNID', 'VL_ITEM', 'VL_DESC',
+                    'IND_MOV', 'CST_ICMS', 'CFOP', 'COD_NAT',
+                    'VL_BC_ICMS', 'ALIQ_ICMS', 'VL_ICMS',
+                    'VL_BC_ICMS_ST', 'ALIQ_ST', 'VL_ICMS_ST',
+                    'IND_APUR', 'CST_IPI', 'COD_ENQ',
+                    'VL_BC_IPI', 'ALIQ_IPI', 'VL_IPI',
+                    'CST_PIS', 'VL_BC_PIS', 'ALIQ_PIS',
+                    'QUANT_BC_PIS', 'ALIQ_PIS_QUANT', 'VL_PIS',
+                    'CST_COFINS', 'VL_BC_COFINS', 'ALIQ_COFINS',
+                    'QUANT_BC_COFINS', 'ALIQ_COFINS_QUANT', 'VL_COFINS',
+                    'COD_CTA'
+                ]
+            else:  # Fiscal - mantém genérico
+                extra_cols = None
 
             with open(caminho, "r", encoding="utf-8", errors="ignore") as f:
                 for linha in f:
@@ -205,6 +238,7 @@ class SpedApp:
                     if not linha.startswith("|C"):
                         continue
                     campos = linha.split("|")
+                    # Remove possíveis campos vazios no início/fim
                     if campos and campos[0] == "":
                         campos = campos[1:]
                     if campos and campos[-1] == "":
@@ -215,8 +249,8 @@ class SpedApp:
                     registro = campos[0]
                     if registro == "C100":
                         if len(campos) >= 8:
-                            oper_atual = campos[1]
-                            doc_atual = campos[7]
+                            oper_atual = campos[1]   # IND_OPER
+                            doc_atual = campos[7]    # NUM_DOC
                         else:
                             oper_atual = None
                             doc_atual = None
@@ -228,9 +262,9 @@ class SpedApp:
                         if len(campos) >= 3:
                             num_item = campos[1]
                             cod_item = campos[2]
-                            restante = campos[3:]
-                            linha = [doc_atual, num_item, cod_item] + restante
-                            dados.append(linha)
+                            restante = campos[3:]  # todos os campos após COD_ITEM
+                            linha_dados = [doc_atual, num_item, cod_item] + restante
+                            dados.append(linha_dados)
 
             if not dados:
                 self.root.after(
@@ -242,16 +276,26 @@ class SpedApp:
                 self.root.after(0, self._finalizar_exportacao_c170)
                 return
 
-            # Monta DataFrame
-            max_rest = max(len(linha) - 3 for linha in dados)
-            colunas = ["NUM_DOC", "NUM_ITEM", "COD_ITEM"] + [
-                f"CAMPO_{i+4}" for i in range(max_rest)
-            ]
-            for linha in dados:
-                while len(linha) < len(colunas):
-                    linha.append("")
+            # Monta DataFrame com colunas adequadas
+            if extra_cols is not None:
+                # Para Contribuições: usamos os nomes definidos
+                colunas = ['NUM_DOC', 'NUM_ITEM', 'COD_ITEM'] + extra_cols
+                # Ajusta cada linha para ter o número exato de colunas
+                for linha in dados:
+                    while len(linha) < len(colunas):
+                        linha.append("")
+                df = pd.DataFrame(dados, columns=colunas)
+            else:
+                # Fiscal: mantém colunas genéricas
+                max_rest = max(len(linha) - 3 for linha in dados)
+                colunas = ["NUM_DOC", "NUM_ITEM", "COD_ITEM"] + [
+                    f"CAMPO_{i+4}" for i in range(max_rest)
+                ]
+                for linha in dados:
+                    while len(linha) < len(colunas):
+                        linha.append("")
+                df = pd.DataFrame(dados, columns=colunas)
 
-            df = pd.DataFrame(dados, columns=colunas)
             df.to_excel(saida, index=False)
             self.root.after(
                 0,
@@ -276,6 +320,8 @@ class SpedApp:
             return
 
         cod_filtro = self._mapear_filtro()
+        tipo = self.tipo_sped.get()
+
         arquivo_saida = filedialog.asksaveasfilename(
             title="Salvar C190 como",
             defaultextension=".xlsx",
@@ -285,14 +331,14 @@ class SpedApp:
             return
 
         self.btn_exportar_c190.config(state="disabled")
-        self.status.config(text="Exportando totais C190...")
+        self.status.config(text=f"Exportando totais C190 ({tipo})...")
         threading.Thread(
             target=self._processar_c190,
-            args=(arquivo, cod_filtro, arquivo_saida),
+            args=(arquivo, cod_filtro, arquivo_saida, tipo),
             daemon=True,
         ).start()
 
-    def _processar_c190(self, caminho, cod_filtro, saida):
+    def _processar_c190(self, caminho, cod_filtro, saida, tipo):
         try:
             dados = []
             doc_atual = None
@@ -324,36 +370,44 @@ class SpedApp:
                             continue
                         if cod_filtro is not None and oper_atual != cod_filtro:
                             continue
-                        # Campos do C190 (layout SPED):
-                        # REG | CST_ICMS | CFOP | ALIQ_ICMS | VL_OPR | VL_BC_ICMS | VL_ICMS | VL_BC_ICMS_ST | VL_ICMS_ST | VL_RED_BC | VL_IPI | COD_OBS
-                        if len(campos) >= 3:
-                            cst_icms = campos[1] if len(campos) > 1 else ""
-                            cfop = campos[2] if len(campos) > 2 else ""
-                            aliq_icms = campos[3] if len(campos) > 3 else ""
-                            vl_opr = campos[4] if len(campos) > 4 else ""
-                            vl_bc_icms = campos[5] if len(campos) > 5 else ""
-                            vl_icms = campos[6] if len(campos) > 6 else ""
-                            vl_bc_icms_st = campos[7] if len(campos) > 7 else ""
-                            vl_icms_st = campos[8] if len(campos) > 8 else ""
-                            vl_red_bc = campos[9] if len(campos) > 9 else ""
-                            vl_ipi = campos[10] if len(campos) > 10 else ""
-                            cod_obs = campos[11] if len(campos) > 11 else ""
 
-                            linha = [
-                                doc_atual,
-                                cst_icms,
-                                cfop,
-                                aliq_icms,
-                                vl_opr,
-                                vl_bc_icms,
-                                vl_icms,
-                                vl_bc_icms_st,
-                                vl_icms_st,
-                                vl_red_bc,
-                                vl_ipi,
-                                cod_obs,
-                            ]
-                            dados.append(linha)
+                        if tipo == "Contribuições":
+                            # Layout C190 Contribuições: REG, COD_MOD, DT_REF_INI, DT_REF_FIN,
+                            # COD_ITEM, COD_NCM, EX_IPI, VL_TOT_ITEM
+                            if len(campos) >= 8:
+                                cod_mod = campos[1]
+                                dt_ini = campos[2]
+                                dt_fin = campos[3]
+                                cod_item = campos[4]
+                                cod_ncm = campos[5]
+                                ex_ipi = campos[6]
+                                vl_tot = campos[7]
+                                linha_dados = [
+                                    doc_atual, cod_mod, dt_ini, dt_fin,
+                                    cod_item, cod_ncm, ex_ipi, vl_tot
+                                ]
+                                dados.append(linha_dados)
+                        else:
+                            # Fiscal: layout original (CST_ICMS, CFOP, etc.)
+                            if len(campos) >= 12:
+                                cst_icms = campos[1] if len(campos) > 1 else ""
+                                cfop = campos[2] if len(campos) > 2 else ""
+                                aliq_icms = campos[3] if len(campos) > 3 else ""
+                                vl_opr = campos[4] if len(campos) > 4 else ""
+                                vl_bc_icms = campos[5] if len(campos) > 5 else ""
+                                vl_icms = campos[6] if len(campos) > 6 else ""
+                                vl_bc_icms_st = campos[7] if len(campos) > 7 else ""
+                                vl_icms_st = campos[8] if len(campos) > 8 else ""
+                                vl_red_bc = campos[9] if len(campos) > 9 else ""
+                                vl_ipi = campos[10] if len(campos) > 10 else ""
+                                cod_obs = campos[11] if len(campos) > 11 else ""
+                                linha_dados = [
+                                    doc_atual, cst_icms, cfop, aliq_icms,
+                                    vl_opr, vl_bc_icms, vl_icms,
+                                    vl_bc_icms_st, vl_icms_st,
+                                    vl_red_bc, vl_ipi, cod_obs
+                                ]
+                                dados.append(linha_dados)
 
             if not dados:
                 self.root.after(
@@ -365,20 +419,20 @@ class SpedApp:
                 self.root.after(0, self._finalizar_exportacao_c190)
                 return
 
-            colunas = [
-                "NUM_DOC",
-                "CST_ICMS",
-                "CFOP",
-                "ALIQ_ICMS",
-                "VL_OPR",
-                "VL_BC_ICMS",
-                "VL_ICMS",
-                "VL_BC_ICMS_ST",
-                "VL_ICMS_ST",
-                "VL_RED_BC",
-                "VL_IPI",
-                "COD_OBS",
-            ]
+            # Define colunas conforme o tipo
+            if tipo == "Contribuições":
+                colunas = [
+                    "NUM_DOC", "COD_MOD", "DT_REF_INI", "DT_REF_FIN",
+                    "COD_ITEM", "COD_NCM", "EX_IPI", "VL_TOT_ITEM"
+                ]
+            else:
+                colunas = [
+                    "NUM_DOC", "CST_ICMS", "CFOP", "ALIQ_ICMS",
+                    "VL_OPR", "VL_BC_ICMS", "VL_ICMS",
+                    "VL_BC_ICMS_ST", "VL_ICMS_ST",
+                    "VL_RED_BC", "VL_IPI", "COD_OBS"
+                ]
+
             df = pd.DataFrame(dados, columns=colunas)
             df.to_excel(saida, index=False)
             self.root.after(

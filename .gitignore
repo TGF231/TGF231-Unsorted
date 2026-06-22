@@ -12,7 +12,8 @@ Python/Portal da Nota Fiscal Eletrônica_files
 build
 dist
 first-flet-app
-SINTPLUS/SINTPLUS/__pycache__/
 owncloud
 .qodo
 .venv
+venv/
+__pycache__/
