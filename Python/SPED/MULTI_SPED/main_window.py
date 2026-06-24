@@ -85,8 +85,8 @@ class MainWindow(QMainWindow):
     def toggle_date_mode(self):
         """Mostra/esconde campos de data específica ou período"""
         is_especifica = self.ui.radioDataEspecifica.isChecked()
-        self.ui.widgetDataEspecifica.setVisible(is_especifica)
-        self.ui.widgetPeriodoRange.setVisible(not is_especifica)
+        self.ui.radioDataEspecifica.setVisible(is_especifica)
+        self.ui.radioPeriodo.setVisible(not is_especifica)
 
     def browse_origin(self):
         path, _ = QFileDialog.getOpenFileName(

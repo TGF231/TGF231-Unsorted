@@ -12,7 +12,7 @@ from datetime import datetime
 class KardexApp:
     def __init__(self, master):
         self.master = master
-        master.title("Gerador de Arquivo SQL - KARDEX")
+        master.title("Importa KARDEX")
         master.geometry("600x400")
 
         # Variables
