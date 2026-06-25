@@ -9,14 +9,16 @@ transformações de dados, fila de revisão humana e persistência de layouts em
 ```
 migrador_pessoas/
 ├── run.py                  # entry point da UI (python run.py)
-├── migrar_cli.py           # migração de 1 fonte, sem interface
+├── migrar_cli.py           # migração de 1 fonte (pessoas), sem interface
 ├── unificar_cli.py         # migra CLIENTES+FORNECEDORES, deduplica, atribui IDs
+├── migrar_estoque_cli.py   # migra Estoque.xlsx para o ESTOQUE_TEMPLATE.xlsx
 ├── requirements.txt
 ├── README.md
 ├── tests/
 │   └── test_core.py        # testes de fumaça do núcleo (não exigem PyQt6)
 └── migrador/
     ├── config.py           # esquema PESSOAS + layouts padrão das fontes
+    ├── config_estoque.py   # esquema do TEMPLATE_ESTOQUE + layout de estoque
     ├── io/
     │   ├── loaders.py      # leitura robusta (encoding/delimitador, tudo string)
     │   └── writer.py       # exporta xlsx
@@ -33,16 +35,34 @@ migrador_pessoas/
     ├── pipeline/
     │   ├── runner.py       # aplica layout -> destino + log + fila de revisão
     │   ├── identity.py     # atribuição de IDs (manter/novos, reservados, memória)
-    │   └── dedup.py        # deduplicação (nome/CPF/CNPJ/IE/RG) + merge de cadastro
+    │   ├── dedup.py        # deduplicação (nome/CPF/CNPJ/IE/RG) + merge de cadastro
+    │   └── merge.py        # append de fontes no destino (sequencial + dedup CF)
     ├── persistence/
     │   └── repo.py         # SQLite: layouts + transform_log + último ID
     └── ui/
-        ├── main_window.py  # fluxo + controles de ID e deduplicação
+        ├── main_window.py  # fluxo + controles de ID, dedup e append
         ├── mapping_view.py # tabela editável de regras
-        ├── preview_view.py # amostra do resultado
+        ├── preview_view.py # QTableView virtualizado (arquivo inteiro, sem peso)
+        ├── pandas_model.py # modelo com fetchMore (carrega em blocos ao rolar)
         ├── review_view.py  # itens needs_review, valor final editável
         └── workers.py      # QThread (não congela a UI em arquivos grandes)
 ```
+
+## Migrador de estoque
+
+Transforma a planilha de estoque (export DBF, aba `ESTOQUE_DBF`) no
+`ESTOQUE_TEMPLATE.xlsx` (aba `TEMPLATE_ESTOQUE`, 41 colunas), preservando as abas
+auxiliares e gerando a tabela de **MARCAS** (com SQL na coluna RESULTADO) a partir
+dos nomes de marca distintos. Atribui `ID` sequencial e resolve `COD_MARCA`.
+
+```bash
+python migrar_estoque_cli.py Estoque.xlsx ESTOQUE_TEMPLATE.xlsx ESTOQUE_SAIDA.xlsx
+```
+
+Campos de identificação, preços, estoque e unidade têm mapeamento de alta confiança.
+Os campos **fiscais** (marcados com `# (?)` em `config_estoque.py`) são o melhor palpite
+por nome e devem ser revisados — vários campos de crédito/natureza de receita estão
+vazios na origem e podem vir de outra coluna no seu ERP.
 
 ## Campos de domínio (conforme o sistema de destino)
 
@@ -63,6 +83,22 @@ migrador_pessoas/
 - **Modo "Novos IDs":** renumera tudo a partir de 3.
 - **"Continuar numeração":** retoma do último ID salvo (persistido no SQLite) para
   encadear vários arquivos sem repetir IDs.
+
+## Append de fontes no mesmo destino
+
+Fluxo incremental na interface: importe CLIENTES com o layout de clientes e clique
+**"➕ Adicionar ao destino"** — eles viram o destino (deduplicados e numerados).
+Depois importe FORNECEDORES com o layout de fornecedores e clique de novo em
+"Adicionar ao destino": eles recebem **IDs sequenciais continuando do último código
+dos clientes**, o conjunto inteiro é deduplicado e quem existe nas duas fontes vira
+**CF** (Cliente+Fornecedor). O preview mostra o destino acumulado completo, sem
+buracos na numeração. "Limpar destino" zera o acumulador.
+
+## Preview de arquivos grandes
+
+A aba *Preview* usa um `QTableView` com modelo virtualizado: só as linhas visíveis
+são desenhadas e o restante é carregado em blocos (200 por vez) conforme a rolagem.
+Mostra o destino inteiro — milhares de linhas — sem travar.
 
 ## Deduplicação
 

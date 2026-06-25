@@ -15,6 +15,7 @@ from ..io.writer import write_xlsx
 from ..persistence.repo import Repo
 from ..pipeline.dedup import dedup
 from ..pipeline.identity import assign_ids
+from ..pipeline.merge import append_source, max_code
 from ..pipeline.runner import MigrationResult
 from .mapping_view import MappingView
 from .preview_view import PreviewView
@@ -31,6 +32,7 @@ class MainWindow(QWidget):
         self.repo = repo or Repo("migrador.db")
         self.df_origem: pd.DataFrame | None = None
         self.result: MigrationResult | None = None
+        self.destino_df: pd.DataFrame | None = None     # acumulador de append
         self._seed_default_layouts()
 
         # ── barra de ações ────────────────────────────────────────────────────
@@ -61,12 +63,15 @@ class MainWindow(QWidget):
         self.chk_sem_nome = QCheckBox("Dedup sem comparar nome")
         self.btn_dedup = QPushButton("Remover duplicados")
         self.btn_ids = QPushButton("Atribuir IDs")
-        for b in (self.btn_dedup, self.btn_ids):
+        self.btn_append = QPushButton("➕ Adicionar ao destino")
+        self.btn_clear = QPushButton("Limpar destino")
+        for b in (self.btn_dedup, self.btn_ids, self.btn_append):
             b.setEnabled(False)
 
         post = QHBoxLayout()
         for w in (QLabel("IDs:"), self.rb_manter, self.rb_novos, self.chk_continuar,
-                  self.btn_ids, QLabel("  |  "), self.chk_sem_nome, self.btn_dedup):
+                  self.btn_ids, QLabel("  |  "), self.chk_sem_nome, self.btn_dedup,
+                  QLabel("  |  "), self.btn_append, self.btn_clear):
             post.addWidget(w)
         post.addStretch()
 
@@ -94,6 +99,8 @@ class MainWindow(QWidget):
         self.btn_export.clicked.connect(self.on_export)
         self.btn_dedup.clicked.connect(self.on_dedup)
         self.btn_ids.clicked.connect(self.on_assign_ids)
+        self.btn_append.clicked.connect(self.on_append)
+        self.btn_clear.clicked.connect(self.on_clear_destino)
 
     # ── infra ─────────────────────────────────────────────────────────────────
     def _seed_default_layouts(self):
@@ -153,10 +160,49 @@ class MainWindow(QWidget):
         self.btn_export.setEnabled(True)
         self.btn_dedup.setEnabled(True)
         self.btn_ids.setEnabled(True)
+        self.btn_append.setEnabled(True)
         s = result.stats()
         self.status.showMessage(
             f"Migração {result.run_id}: {s['linhas']} linhas · {s['para_revisar']} para revisar")
         self.tabs.setCurrentWidget(self.preview_view)
+
+    def on_append(self):
+        """Acrescenta o resultado migrado ao destino acumulado, com IDs sequenciais
+        continuando do último código já presente e dedup do conjunto inteiro (CF)."""
+        if self.result is None:
+            return
+        continue_from = self.repo.get_last_id() if self.chk_continuar.isChecked() else None
+        match_name = not self.chk_sem_nome.isChecked()
+        novo = self.result.df_destino
+
+        if self.destino_df is None or self.destino_df.empty:
+            # primeiro conjunto: deduplica ANTES de numerar (evita buracos)
+            mode = "manter" if self.rb_manter.isChecked() else "novos"
+            deduped, rep = dedup(novo, match_name=match_name, keep_code="min")
+            idr = assign_ids(deduped, mode=mode, continue_from=continue_from)
+            destino, last_id = idr.df, idr.last_id
+        else:
+            destino, rep, last_id = append_source(
+                self.destino_df, novo, continue_from=continue_from, match_name=match_name)
+
+        self.destino_df = destino
+        self.repo.set_last_id(int(last_id))
+        self.preview_view.show_df(destino)
+        self.btn_clear.setEnabled(True)
+        self.tabs.setCurrentWidget(self.preview_view)
+        self.status.showMessage(
+            f"Destino: {len(destino)} linhas · último ID={last_id} · "
+            f"{rep.grupos_mesclados} grupos mesclados")
+        QMessageBox.information(
+            self, "Adicionado ao destino",
+            f"+{len(novo)} registros processados.\n"
+            f"Destino agora: {len(destino)} linhas.\n"
+            f"{rep.grupos_mesclados} grupos mesclados (cadastros que viraram CF etc.).")
+
+    def on_clear_destino(self):
+        self.destino_df = None
+        self.btn_clear.setEnabled(False)
+        self.status.showMessage("Destino limpo.")
 
     def on_dedup(self):
         if self.result is None:
@@ -199,11 +245,13 @@ class MainWindow(QWidget):
         self.status.showMessage(f"Layout '{nome}' salvo")
 
     def on_export(self):
-        if self.result is None:
+        df = self.destino_df if self.destino_df is not None else (
+            self.result.df_destino if self.result else None)
+        if df is None:
             return
         path, _ = QFileDialog.getSaveFileName(self, "Exportar", "PESSOAS.xlsx", "Excel (*.xlsx)")
         if not path:
             return
-        write_xlsx(self.result.df_destino, path)
-        self.status.showMessage(f"Exportado: {path}")
-        QMessageBox.information(self, "Pronto", f"Arquivo salvo em:\n{path}")
+        write_xlsx(df, path)
+        self.status.showMessage(f"Exportado: {path} ({len(df)} linhas)")
+        QMessageBox.information(self, "Pronto", f"Arquivo salvo em:\n{path}\n{len(df)} linhas.")

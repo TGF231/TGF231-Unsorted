@@ -64,6 +64,38 @@ def test_id_rules():
     assert r.skipped_consumidor == 1                 # consumidor final ignorado
 
 
+def test_append_marks_cf():
+    from migrador.pipeline.merge import append_source
+    clientes = pd.DataFrame([
+        {"CODIGO": "3", "RAZAO_NOME": "JOAO", "CPF": "52998224725", "TIPO_CADASTRO": "C"},
+        {"CODIGO": "4", "RAZAO_NOME": "MARIA", "CPF": "11144477735", "TIPO_CADASTRO": "C"},
+    ])
+    fornecedores = pd.DataFrame([
+        {"CODIGO": "1", "RAZAO_NOME": "JOAO", "CPF": "529.982.247-25", "TIPO_CADASTRO": "F"},
+        {"CODIGO": "2", "RAZAO_NOME": "EMPRESA X", "CNPJ": "11222333000181", "TIPO_CADASTRO": "F"},
+    ])
+    destino, rep, last_id = append_source(clientes, fornecedores)
+    nomes = {r["RAZAO_NOME"]: r for _, r in destino.iterrows()}
+    assert nomes["JOAO"]["TIPO_CADASTRO"] == "CF"        # existia nas duas fontes
+    assert nomes["JOAO"]["CODIGO"] == 3                  # mantém o código do cliente
+    assert nomes["EMPRESA X"]["CODIGO"] == 5             # fornecedor novo: sequencial após o 4
+    assert len(destino) == 3                             # 2 clientes + 1 fornecedor novo
+
+
+def test_estoque_brands_and_bool():
+    from migrador.pipeline.estoque import build_brands
+    from migrador.transforms.text import BoolSN, NumberBR
+    src = pd.DataFrame([
+        {"MARCA": "Consul"}, {"MARCA": "LG"}, {"MARCA": "consul "}, {"MARCA": ""},
+    ])
+    bt = build_brands(src)
+    assert len(bt.df) == 2                       # CONSUL e LG (case/acento normalizados)
+    assert bt.by_name["CONSUL"] in (1, 2)
+    assert BoolSN().apply("True", {}).value == "S"
+    assert BoolSN().apply("False", {}).value == "N"
+    assert NumberBR().apply("1.225,50", {}).value == "1225.5"
+
+
 def test_full_migration():
     df = pd.DataFrame([
         {"CODIGO": "1", "TIPOPESSOA": "F", "NOME": "joão", "ENDERECO": "RUA X,VILA Y",

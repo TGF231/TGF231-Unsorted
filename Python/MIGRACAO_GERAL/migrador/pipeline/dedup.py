@@ -83,9 +83,11 @@ def _completeness(row: pd.Series) -> int:
 
 def dedup(df: pd.DataFrame, *, keys: tuple[str, ...] =
           ("CPF", "CNPJ", "INSCRICAO", "IDENTIDADE", "RAZAO_NOME"),
-          match_name: bool = True) -> tuple[pd.DataFrame, DedupReport]:
+          match_name: bool = True, keep_code: str = "min") -> tuple[pd.DataFrame, DedupReport]:
     """Remove duplicados. `match_name=False` ignora nome (mais conservador, evita
-    juntar homônimos)."""
+    juntar homônimos). `keep_code='min'` faz o registro fundido manter o MENOR
+    CODIGO do grupo (o importado primeiro), preservando o ID original do cliente
+    quando ele vira CF; use 'survivor' para manter o código do registro mais completo."""
     use_keys = [k for k in keys if k in df.columns and (match_name or k != "RAZAO_NOME")]
     n = len(df)
     uf = _UF(n)
@@ -116,20 +118,27 @@ def dedup(df: pd.DataFrame, *, keys: tuple[str, ...] =
         rows = [df.iloc[m] for m in members]
         if len(rows) > 1:
             merged += 1
-        # sobrevivente = mais completo
+        # sobrevivente = mais completo (para os dados)
         survivor = max(rows, key=_completeness).to_dict()
         # preenche vazios a partir dos demais
         for r in rows:
             for col in df.columns:
                 if str(survivor.get(col, "")).strip() == "" and str(r.get(col, "")).strip() != "":
                     survivor[col] = r[col]
-        # combina flags de cadastro
+        # combina flags de cadastro (C + F -> CF)
         if "TIPO_CADASTRO" in df.columns:
             survivor["TIPO_CADASTRO"] = _merge_cadastro([r.get("TIPO_CADASTRO") for r in rows])
+        # preserva o menor código do grupo, se solicitado
+        if keep_code == "min" and "CODIGO" in df.columns:
+            codes = [int(str(r.get("CODIGO"))) for r in rows
+                     if str(r.get("CODIGO") or "").strip().isdigit()]
+            if codes:
+                survivor["CODIGO"] = min(codes)
         survivors.append(survivor)
         if len(rows) > 1:
             detalhes.append({
-                "codigos": [r.get("CODIGO") for r in rows],
+                "codigo_final": survivor.get("CODIGO"),
+                "codigos_origem": [r.get("CODIGO") for r in rows],
                 "nome": survivor.get("RAZAO_NOME"),
                 "tipo_cadastro": survivor.get("TIPO_CADASTRO"),
             })

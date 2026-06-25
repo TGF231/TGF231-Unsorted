@@ -49,14 +49,16 @@ class MigrationResult:
         }
 
 
-def run_migration(df_origem: pd.DataFrame, layout: Layout) -> MigrationResult:
+def run_migration(df_origem: pd.DataFrame, layout: Layout,
+                  target_columns: list[str] | None = None) -> MigrationResult:
+    cols = target_columns if target_columns is not None else PESSOAS_COLUMNS
     run_id = uuid.uuid4().hex[:12]
     out_rows: list[dict] = []
     log: list[LogEntry] = []
 
     for idx, src in df_origem.iterrows():
         row = src.to_dict()
-        dest: dict[str, str] = {c: "" for c in PESSOAS_COLUMNS}
+        dest: dict[str, str] = {c: "" for c in cols}
 
         for rule in layout.rules:
             col_d = rule.col_destino
@@ -97,5 +99,5 @@ def run_migration(df_origem: pd.DataFrame, layout: Layout) -> MigrationResult:
 
         out_rows.append(dest)
 
-    df_destino = pd.DataFrame(out_rows, columns=PESSOAS_COLUMNS)
+    df_destino = pd.DataFrame(out_rows, columns=cols)
     return MigrationResult(run_id=run_id, df_destino=df_destino, log=log)

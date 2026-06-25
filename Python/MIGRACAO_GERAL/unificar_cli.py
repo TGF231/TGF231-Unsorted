@@ -21,8 +21,6 @@ from migrador.io.loaders import load_table, signature
 from migrador.io.writer import write_xlsx
 from migrador.mapping.model import Layout
 from migrador.persistence.repo import Repo
-from migrador.pipeline.dedup import dedup
-from migrador.pipeline.identity import assign_ids
 from migrador.pipeline.runner import run_migration
 
 
@@ -50,20 +48,25 @@ def main(argv: list[str]) -> int:
     df_cli = _migrate(clientes, "CLIENTES -> PESSOAS", repo)
     df_for = _migrate(fornecedores, "FORNECEDORES -> PESSOAS", repo)
 
-    unified = pd.concat([df_cli, df_for], ignore_index=True)
-    print(f"Unificado: {len(unified)} linhas")
-
-    deduped, rep = dedup(unified, match_name=match_name)
-    print(f"Dedup: {rep.total_in} -> {rep.total_out} "
-          f"({rep.grupos_mesclados} grupos mesclados)")
+    # clientes viram o destino: deduplica ANTES de numerar (evita buracos), depois
+    # os fornecedores são acrescentados em sequência
+    from migrador.pipeline.dedup import dedup
+    from migrador.pipeline.identity import assign_ids
+    from migrador.pipeline.merge import append_source
 
     continue_from = repo.get_last_id() if continuar else None
-    idr = assign_ids(deduped, mode=mode, continue_from=continue_from)
-    print(f"IDs ({mode}): último={idr.last_id}, "
-          f"consumidor ignorado={idr.skipped_consumidor}, diferidos={idr.deferred}")
-    repo.set_last_id(idr.last_id)
+    df_cli, rep_cli = dedup(df_cli, match_name=match_name, keep_code="min")
+    destino = assign_ids(df_cli, mode=mode, continue_from=continue_from).df
+    print(f"Clientes no destino: {len(destino)} "
+          f"({rep_cli.grupos_mesclados} dedup internos, último ID="
+          f"{destino['CODIGO'].astype(int).max()})")
 
-    write_xlsx(idr.df, out_path)
+    destino, rep, last_id = append_source(destino, df_for, match_name=match_name)
+    print(f"Após append de fornecedores + dedup: {len(destino)} linhas "
+          f"({rep.grupos_mesclados} grupos mesclados, último ID={last_id})")
+    repo.set_last_id(last_id)
+
+    write_xlsx(destino, out_path)
     print(f"Saída: {out_path}")
     repo.close()
     return 0
