@@ -60,7 +60,6 @@ class SpedDocument:
         self.raizes = []         # registros sem pai (topo de cada bloco)
         self.encoding = "latin-1"
         self.caminho = None
-        self._cad_itens = None   # cache COD_ITEM -> DESCR_ITEM (registros 0200)
 
     # ------------------------------------------------------------------ load
     @classmethod
@@ -181,27 +180,6 @@ class SpedDocument:
     def filhos_por_tipo(registro, tipo):
         return [f for f in registro.filhos if f.reg == tipo]
 
-    # ----------------------------------------------- cadastro de itens (0200)
-    def _reindexar_itens(self):
-        """(Re)constrói o índice COD_ITEM -> DESCR_ITEM a partir dos 0200."""
-        d = {}
-        for r in self.registros:
-            if r.reg == "0200":
-                cod = (r.valor(1) or "").strip()
-                if cod:
-                    d[cod] = (r.valor(2) or "").strip()
-        self._cad_itens = d
-
-    def descricao_item(self, cod):
-        """Descrição do item (DESCR_ITEM do 0200) para um COD_ITEM, ou ''."""
-        if self._cad_itens is None:
-            self._reindexar_itens()
-        return self._cad_itens.get((cod or "").strip(), "")
-
-    def invalidar_itens(self):
-        """Marca o índice de itens para ser reconstruído (após editar 0200)."""
-        self._cad_itens = None
-
     def colunas(self, tipo, registros):
         """Nomes de coluna para um conjunto de registros do mesmo tipo."""
         max_campos = max((len(r.campos) for r in registros), default=1)
@@ -234,8 +212,6 @@ class SpedDocument:
             self.raizes.sort(key=lambda x: x.ordem)
         self.registros.append(r)
         self._reordenar()
-        if tipo == "0200":
-            self._cad_itens = None
         return r
 
     def remover_registro(self, r):
@@ -251,7 +227,6 @@ class SpedDocument:
         else:
             self.raizes = [c for c in self.raizes if c.uid != r.uid]
         self.registros = [x for x in self.registros if x.uid not in remover]
-        self._cad_itens = None
 
     def _reordenar(self):
         """Recalcula 'ordem' inteira percorrendo a árvore em profundidade."""

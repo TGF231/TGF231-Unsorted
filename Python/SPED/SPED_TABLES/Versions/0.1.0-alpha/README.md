@@ -56,25 +56,6 @@ Depois, use **Arquivo → Abrir** (Ctrl+O) para escolher o `.txt` do SPED.
   registros de totalização: **X990** (total por bloco), **9900** (um por tipo
   de registro), **9990** e **9999**.
 
-### Filtro de operação (Entradas × Saídas)
-
-Em qualquer grade de documento que tenha o campo **IND_OPER** (ex.: **C100**,
-**D100**), aparece no canto superior direito um seletor **Operação:** com as
-opções **Todas / Entradas (0) / Saídas (1)**. Ele filtra as linhas exibidas
-pelo `IND_OPER` (`0` = entrada, `1` = saída) e o rótulo mostra "X de Y". Com um
-filtro ativo, ao **Adicionar linha** o novo registro já nasce com o `IND_OPER`
-correspondente.
-
-### Nome do produto no topo (grades C170)
-
-Nas grades que têm **COD_ITEM** (ex.: **C170**), ao **selecionar uma linha** o
-nome do produto aparece **centralizado no topo do widget** (ao lado do contador
-`C170 — N registro(s)`), em destaque verde, no formato `📦 1021 — PESC PANGA
-FILE...`. A descrição é buscada no cadastro **0200** (`COD_ITEM → DESCR_ITEM`).
-Se o código não estiver cadastrado, o rótulo avisa; se você editar o `COD_ITEM`
-da linha, o nome é atualizado na hora. A busca é indexada e se refaz sozinha
-quando um registro 0200 é editado, criado ou removido.
-
 ## 4. Estrutura do projeto
 
 | Arquivo            | Função                                                         |

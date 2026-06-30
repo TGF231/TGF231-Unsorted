@@ -31,7 +31,7 @@ from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QTabWidget, QTableWidget, QTableWidgetItem, QSplitter, QPushButton,
     QFileDialog, QMessageBox, QLabel, QHeaderView, QAbstractItemView,
-    QToolBar, QStatusBar, QComboBox,
+    QToolBar, QStatusBar,
 )
 
 from sped_model import SpedDocument
@@ -66,12 +66,8 @@ class MasterDetailWidget(QWidget):
         self.provider = provider
         self.pai = pai
         self.on_change = on_change
-        self._registros = []          # todos os registros desta grade
-        self._visiveis = []           # registros após o filtro (espelham a tabela)
-        self._colunas = []
-        self._idx_ind_oper = None     # coluna IND_OPER, se houver
-        self._idx_cod_item = None     # coluna COD_ITEM, se houver
-        self._filtro = "TODOS"        # TODOS | ENTRADAS | SAIDAS
+        self._registros = []          # ordem espelhada na tabela
+        self._detalhe_cache = {}      # uid -> widget de detalhe já criado
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(4, 4, 4, 4)
@@ -81,35 +77,12 @@ class MasterDetailWidget(QWidget):
         barra = QHBoxLayout()
         self.lbl = QLabel()
         self.lbl.setStyleSheet("color:#444;")
-
-        # rótulo central: nome do produto da linha selecionada (grades C170 etc.)
-        self.lbl_item = QLabel("")
-        self.lbl_item.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.lbl_item.setStyleSheet(
-            "color:#2e7d32; font-weight:bold; padding:0 8px;")
-        self.lbl_item.setVisible(False)
-
-        # seletor Entradas/Saídas (visível só quando há IND_OPER)
-        self.lbl_filtro = QLabel("Operação:")
-        self.combo_filtro = QComboBox()
-        self.combo_filtro.addItem("Todas", "TODOS")
-        self.combo_filtro.addItem("↘ Entradas (0)", "ENTRADAS")
-        self.combo_filtro.addItem("↗ Saídas (1)", "SAIDAS")
-        self.combo_filtro.currentIndexChanged.connect(self._filtro_mudou)
-        self.lbl_filtro.setVisible(False)
-        self.combo_filtro.setVisible(False)
-
         btn_add = QPushButton("➕ Adicionar linha")
         btn_del = QPushButton("➖ Remover linha")
         btn_add.clicked.connect(self._adicionar)
         btn_del.clicked.connect(self._remover)
         barra.addWidget(self.lbl)
         barra.addStretch(1)
-        barra.addWidget(self.lbl_item, 2)
-        barra.addStretch(1)
-        barra.addWidget(self.lbl_filtro)
-        barra.addWidget(self.combo_filtro)
-        barra.addSpacing(12)
         barra.addWidget(btn_add)
         barra.addWidget(btn_del)
         layout.addLayout(barra)
@@ -143,87 +116,52 @@ class MasterDetailWidget(QWidget):
 
     # ------------------------------------------------------------------ grade
     def recarregar(self):
-        """Busca os registros do provider, detecta colunas especiais e
-        repreenche a grade (respeitando o filtro de operação ativo)."""
-        self._registros = list(self.provider())
-        self._colunas = self.doc.colunas(self.tipo, self._registros) \
-            if self._registros else self.doc.colunas(self.tipo, [])
-
-        # localiza colunas especiais (IND_OPER p/ filtro; COD_ITEM p/ tooltip)
-        self._idx_ind_oper = self._colunas.index("IND_OPER") \
-            if "IND_OPER" in self._colunas else None
-        self._idx_cod_item = self._colunas.index("COD_ITEM") \
-            if "COD_ITEM" in self._colunas else None
-
-        # mostra o seletor Entradas/Saídas apenas em grades com IND_OPER
-        tem_filtro = self._idx_ind_oper is not None
-        self.lbl_filtro.setVisible(tem_filtro)
-        self.combo_filtro.setVisible(tem_filtro)
-
-        self._preencher()
-
-    def _preencher(self):
-        """Aplica o filtro de operação e popula a tabela (com tooltips)."""
+        """Repreenche a grade a partir do provider (após inserir/remover)."""
         self._carregando = True
         self.tabela.blockSignals(True)
 
-        # aplica filtro Entradas/Saídas
-        if self._idx_ind_oper is not None and self._filtro != "TODOS":
-            alvo = "0" if self._filtro == "ENTRADAS" else "1"
-            self._visiveis = [
-                r for r in self._registros
-                if (r.valor(self._idx_ind_oper) or "").strip() == alvo]
-        else:
-            self._visiveis = list(self._registros)
-
-        colunas = self._colunas
+        self._registros = list(self.provider())
+        colunas = self.doc.colunas(self.tipo, self._registros) \
+            if self._registros else self.doc.colunas(self.tipo, [])
         self.tabela.clear()
         self.tabela.setColumnCount(len(colunas))
         self.tabela.setHorizontalHeaderLabels(colunas)
-        self.tabela.setRowCount(len(self._visiveis))
+        self.tabela.setRowCount(len(self._registros))
 
-        for i, r in enumerate(self._visiveis):
+        for i, r in enumerate(self._registros):
             for j in range(len(colunas)):
-                item = QTableWidgetItem(r.valor(j))
+                texto = r.valor(j)
+                item = QTableWidgetItem(texto)
                 if j == 0:
+                    # coluna REG é fixa (não editável): muda a hierarquia
                     item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                     f = item.font()
                     f.setBold(True)
                     item.setFont(f)
                     item.setForeground(QColor("#1565c0"))
+                # guarda o registro na 1ª coluna para referência rápida
+                if j == 0:
                     item.setData(Qt.ItemDataRole.UserRole, r.uid)
                 self.tabela.setItem(i, j, item)
 
         hdr = self.tabela.horizontalHeader()
         hdr.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         self.tabela.resizeColumnsToContents()
+        # evita colunas exageradamente largas
         for c in range(self.tabela.columnCount()):
             if self.tabela.columnWidth(c) > 320:
                 self.tabela.setColumnWidth(c, 320)
 
-        # rótulo: total e, se filtrado, a contagem visível
-        if self._idx_ind_oper is not None and self._filtro != "TODOS":
-            rotulo_filtro = "entradas" if self._filtro == "ENTRADAS" \
-                else "saídas"
-            self.lbl.setText("%s — %d de %d (%s)" % (
-                self.tipo, len(self._visiveis), len(self._registros),
-                rotulo_filtro))
-        else:
-            self.lbl.setText("%s — %d registro(s)" % (self.tipo,
-                                                      len(self._registros)))
-
+        self.lbl.setText("%s — %d registro(s)" % (self.tipo,
+                                                  len(self._registros)))
         self.tabela.blockSignals(False)
         self._carregando = False
-        self._atualizar_item_label(None)
+        self._detalhe_cache.clear()
         self._mostrar_detalhe(None)
 
-    def _filtro_mudou(self, _idx):
-        self._filtro = self.combo_filtro.currentData() or "TODOS"
-        self._preencher()
-
     def _registro_da_linha(self, linha):
-        if 0 <= linha < len(self._visiveis):
-            return self._visiveis[linha]
+        if 0 <= linha < len(self._registros):
+            return self._registros[linha]
         return None
 
     # --------------------------------------------------------------- edição
@@ -234,43 +172,14 @@ class MasterDetailWidget(QWidget):
         if r is None:
             return
         r.set_valor(item.column(), item.text())
-        # editar um 0200 muda as descrições -> invalida o cache de itens
-        if r.reg == "0200":
-            self.doc.invalidar_itens()
         if self.on_change:
             self.on_change()
-        # editar o COD_ITEM atualiza o nome mostrado no topo
-        if item.column() == self._idx_cod_item:
-            self._atualizar_item_label(r)
-        # se mexeu no IND_OPER com filtro ativo, a linha pode sair da vista
-        if item.column() == self._idx_ind_oper and self._filtro != "TODOS":
-            self._preencher()
 
     # ------------------------------------------------------------ detalhe
     def _sel_mudou(self):
         linha = self.tabela.currentRow()
         r = self._registro_da_linha(linha)
-        self._atualizar_item_label(r)
         self._mostrar_detalhe(r)
-
-    def _atualizar_item_label(self, registro):
-        """Mostra, no topo centralizado, o nome do produto da linha selecionada
-        (apenas em grades que têm COD_ITEM, ex.: C170)."""
-        if self._idx_cod_item is None or registro is None:
-            self.lbl_item.setText("")
-            self.lbl_item.setVisible(False)
-            return
-        cod = registro.valor(self._idx_cod_item)
-        desc = self.doc.descricao_item(cod)
-        if desc:
-            texto = "📦  %s — %s" % (cod, desc)
-        elif cod:
-            texto = "📦  %s — (não cadastrado no 0200)" % cod
-        else:
-            texto = ""
-        self.lbl_item.setText(texto)
-        self.lbl_item.setToolTip(texto)   # caso o nome seja maior que o espaço
-        self.lbl_item.setVisible(bool(texto))
 
     def _mostrar_detalhe(self, registro):
         self.area_detalhe.clear()
@@ -280,6 +189,7 @@ class MasterDetailWidget(QWidget):
 
         # uma sub-aba por tipo de filho
         for tipo_filho in self.doc.tipos_filhos(registro):
+            # provider fecha sobre (registro, tipo_filho) atuais
             def make_provider(reg=registro, t=tipo_filho):
                 return lambda: self.doc.filhos_por_tipo(reg, t)
 
@@ -305,12 +215,9 @@ class MasterDetailWidget(QWidget):
         pai = self._resolver_pai()
         depois = self._registros[-1] if self._registros else pai
         novo = self.doc.novo_registro(self.tipo, pai=pai, depois=depois)
-        # se há um filtro de operação ativo, já marca o IND_OPER do novo
-        if self._idx_ind_oper is not None and self._filtro != "TODOS":
-            novo.set_valor(self._idx_ind_oper,
-                           "0" if self._filtro == "ENTRADAS" else "1")
         self.recarregar()
-        for i, r in enumerate(self._visiveis):
+        # seleciona a linha recém-criada
+        for i, r in enumerate(self._registros):
             if r.uid == novo.uid:
                 self.tabela.selectRow(i)
                 break
@@ -417,13 +324,19 @@ class JanelaPrincipal(QMainWindow):
         self.act_sair.triggered.connect(self.close)
 
     def _criar_barra(self):
+        menu = self.menuBar().addMenu("&Arquivo")
+        menu.addAction(self.act_abrir)
+        menu.addAction(self.act_salvar)
+        menu.addAction(self.act_salvar_como)
+        menu.addSeparator()
+        menu.addAction(self.act_sair)
+
         tb = QToolBar("Principal")
         tb.setMovable(False)
         self.addToolBar(tb)
         tb.addAction(self.act_abrir)
         tb.addAction(self.act_salvar)
         tb.addAction(self.act_salvar_como)
-        tb.addAction(self.act_sair)
 
     # ------------------------------------------------------------ abrir
     def abrir(self):
